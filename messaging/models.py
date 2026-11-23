@@ -1,3 +1,75 @@
 from django.db import models
 
 # Create your models here.
+
+
+# Platform
+class Platform(models.Model):
+    name = models.CharField(max_length=50)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
+# Customer
+class Customer(models.Model):
+    name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=20, blank=True, null=True)
+    email = models.EmailField(blank=True, null=True)
+    profile_picture = models.URLField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
+class Conversation(models.Model):
+
+    STATUS_CHOICES = [
+        ('open', 'Open'),
+        ('closed', 'Closed'),
+    ]
+
+    customer = models.ForeignKey(Customer,on_delete=models.CASCADE,related_name='conversations')
+
+    platform = models.ForeignKey(Platform,on_delete=models.CASCADE,related_name='conversations')
+
+    status = models.CharField(max_length=20,choices=STATUS_CHOICES,default='open')
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.customer.name} - {self.platform.name}"
+
+
+class Message(models.Model):
+
+    MESSAGE_TYPE_CHOICES = [
+        ('incoming', 'Incoming'),
+        ('outgoing', 'Outgoing'),
+    ]
+
+    MESSAGE_STATUS_CHOICES = [
+        ('sent', 'Sent'),
+        ('delivered', 'Delivered'),
+        ('read', 'Read'),
+        ('failed', 'Failed'),
+    ]
+
+    conversation = models.ForeignKey(Conversation,on_delete=models.CASCADE,related_name='messages')
+
+    message_type = models.CharField(max_length=20,choices=MESSAGE_TYPE_CHOICES)
+
+    content = models.TextField()
+
+    external_message_id = models.CharField(max_length=255,blank=True,null=True)
+
+    status = models.CharField(max_length=20,choices=MESSAGE_STATUS_CHOICES,default='sent')
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.message_type} - {self.conversation.customer.name}"
