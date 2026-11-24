@@ -226,7 +226,8 @@ def whatsapp_webhook_verify(request):
                         defaults={
                             'conversation': conversation,
                             'message_type': 'incoming',
-                            'content': content
+                            'content': content,
+                            'status': 'received'
                         }
                     )
 
