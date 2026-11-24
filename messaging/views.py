@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from .pagination import MessagePagination
-from rest_framework.filters import SearchFilter
+from rest_framework.filters import SearchFilter, OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from .pagination import ConversationPagination
 
@@ -48,7 +48,11 @@ class ConversationViewSet(viewsets.ModelViewSet):
     filter_backends = [
         SearchFilter,
         DjangoFilterBackend,
+        OrderingFilter,
     ]
+
+    ordering_fields = ['updated_at', 'created_at']
+    ordering = ['-updated_at']
 
     search_fields = [
         'customer__name',
@@ -69,11 +73,13 @@ class MessageViewSet(viewsets.ModelViewSet):
 
     pagination_class = MessagePagination
 
-    filter_backends = [SearchFilter]
+    filter_backends = [SearchFilter, OrderingFilter]
     search_fields = [
         'content',
         'conversation__customer__name',
     ]
+    ordering_fields = ['created_at', 'status']
+    ordering = ['-created_at']
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -123,11 +129,23 @@ def send_whatsapp_api(request):
             )
 
             # Step 4: Get or create conversation
-            conversation, _ = Conversation.objects.get_or_create(
+           
+
+            conversation = Conversation.objects.filter(
                 customer=customer,
-                platform=platform,
-                status='open'
-            )
+                platform=platform
+            ).order_by('-updated_at').first()
+
+            if conversation:
+                if conversation.status == 'closed':
+                    conversation.status = 'open'
+                    conversation.save()
+            else:
+                conversation = Conversation.objects.create(
+                    customer=customer,
+                    platform=platform,
+                    status='open'
+                )
 
             # Step 5: Get WhatsApp message ID
             message_id = result['messages'][0]['id']
@@ -140,6 +158,7 @@ def send_whatsapp_api(request):
                 external_message_id=message_id,
                 status='sent'
             )
+            conversation.save()
 
             return Response({
                 'message': 'WhatsApp message sent and saved successfully',
@@ -215,13 +234,24 @@ def whatsapp_webhook_verify(request):
                         defaults={'name': name}
                     )
 
-                    conversation, _ = Conversation.objects.get_or_create(
+                    
+                    conversation = Conversation.objects.filter(
                         customer=customer,
-                        platform=platform,
-                        status='open'
-                    )
+                        platform=platform
+                    ).order_by('-updated_at').first()
 
-                    Message.objects.get_or_create(
+                    if conversation:
+                        if conversation.status == 'closed':
+                            conversation.status = 'open'
+                            conversation.save()
+                    else:
+                        conversation = Conversation.objects.create(
+                            customer=customer,
+                            platform=platform,
+                            status='open'
+                        )
+
+                    message_obj, created = Message.objects.get_or_create(
                         external_message_id=message_id,
                         defaults={
                             'conversation': conversation,
@@ -230,6 +260,9 @@ def whatsapp_webhook_verify(request):
                             'status': 'received'
                         }
                     )
+
+                    if created:
+                        conversation.save()
 
                 # Process outgoing message delivery statuses
                 for status_data in statuses:

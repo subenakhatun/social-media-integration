@@ -66,7 +66,12 @@ class Message(models.Model):
 
     content = models.TextField()
 
-    external_message_id = models.CharField(max_length=255,blank=True,null=True)
+    external_message_id = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        unique=True
+    )
 
     status = models.CharField(max_length=20,choices=MESSAGE_STATUS_CHOICES,default='sent')
 
