@@ -63,7 +63,10 @@ class Message(models.Model):
     conversation = models.ForeignKey(Conversation,on_delete=models.CASCADE,related_name='messages')
 
     message_type = models.CharField(max_length=20,choices=MESSAGE_TYPE_CHOICES)
-
+    content_type = models.CharField(
+        max_length=20,
+        default='text'
+    )
     content = models.TextField()
 
     external_message_id = models.CharField(

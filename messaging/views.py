@@ -211,12 +211,30 @@ def whatsapp_webhook_verify(request):
                 # Process incoming messages
                 for msg in messages:
 
-                    if msg.get('type') != 'text':
-                        continue
+                    message_type = msg.get('type')
+
+                    if message_type == 'text':
+                        content = msg.get('text', {}).get('body', '')
+
+                    elif message_type == 'image':
+                        content = '[Image received]'
+
+                    elif message_type == 'audio':
+                        content = '[Audio received]'
+
+                    elif message_type == 'video':
+                        content = '[Video received]'
+
+                    elif message_type == 'document':
+                        content = msg.get('document', {}).get('filename', '[Document received]')
+
+                    else:
+                        content = f'[{message_type} received]'
+
 
                     phone = msg.get('from')
                     message_id = msg.get('id')
-                    content = msg.get('text', {}).get('body', '')
+                    # content = msg.get('text', {}).get('body', '')
 
                     name = contacts[0].get(
                         'profile', {}
