@@ -53,10 +53,11 @@ class Message(models.Model):
     ]
 
     MESSAGE_STATUS_CHOICES = [
+        ('received', 'Received'),
         ('sent', 'Sent'),
         ('delivered', 'Delivered'),
         ('read', 'Read'),
-        ('failed', 'Failed'),
+        ('failed', 'Failed')
     ]
 
     conversation = models.ForeignKey(Conversation,on_delete=models.CASCADE,related_name='messages')

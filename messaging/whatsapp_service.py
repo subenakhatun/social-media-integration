@@ -1,8 +1,9 @@
+
 import requests
 from django.conf import settings
 
 
-def send_whatsapp_message(to):
+def send_whatsapp_message(to, message=None):
 
     url = f"https://graph.facebook.com/v26.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
 
@@ -11,18 +12,28 @@ def send_whatsapp_message(to):
         "Content-Type": "application/json",
     }
 
-    payload = {
-        "messaging_product": "whatsapp",
-        "to": to,
-        "type": "template",
-        "template": {
-            "name": "hello_world",
-            "language": {
-                "code": "en_US"
+    if message:
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": to,
+            "type": "text",
+            "text": {
+                "body": message
             }
         }
-    }
-
+    else:
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": to,
+            "type": "template",
+            "template": {
+                "name": "hello_world",
+                "language": {
+                    "code": "en_US"
+                }
+            }
+        }
+    print("WhatsApp Payload Type:", payload.get('type'))
     response = requests.post(
         url,
         headers=headers,

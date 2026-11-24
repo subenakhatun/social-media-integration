@@ -90,11 +90,14 @@ class MessageViewSet(viewsets.ModelViewSet):
 
 
 
+
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def send_whatsapp_api(request):
 
     to = request.data.get('to')
+    message = request.data.get('message')
 
     if not to:
         return Response(
@@ -103,21 +106,59 @@ def send_whatsapp_api(request):
         )
 
     try:
-        result = send_whatsapp_message(to)
+        # Step 1: Send WhatsApp message
+        result = send_whatsapp_message(to, message)
 
         if 'messages' in result:
+
+            # Step 2: Get WhatsApp platform
+            platform, _ = Platform.objects.get_or_create(
+                name='WhatsApp'
+            )
+
+            # Step 3: Get or create customer
+            customer, _ = Customer.objects.get_or_create(
+                phone=to,
+                defaults={'name': to}
+            )
+
+            # Step 4: Get or create conversation
+            conversation, _ = Conversation.objects.get_or_create(
+                customer=customer,
+                platform=platform,
+                status='open'
+            )
+
+            # Step 5: Get WhatsApp message ID
+            message_id = result['messages'][0]['id']
+
+            # Step 6: Save message in database
+            Message.objects.create(
+                conversation=conversation,
+                message_type='outgoing',
+                content=message if message else '[WhatsApp template: hello_world]',
+                external_message_id=message_id,
+                status='sent'
+            )
+
             return Response({
-                'message': 'WhatsApp message sent successfully',
+                'message': 'WhatsApp message sent and saved successfully',
                 'data': result
             }, status=status.HTTP_200_OK)
 
-        return Response(result, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            result,
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     except Exception as e:
         return Response(
             {'error': str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
+
 
 @api_view(['GET', 'POST'])
 @permission_classes([])
@@ -136,7 +177,76 @@ def whatsapp_webhook_verify(request):
 
     elif request.method == 'POST':
 
-        print("Incoming WhatsApp Webhook:")
-        print(request.data)
+        data = request.data
+
+        for entry in data.get('entry', []):
+
+            for change in entry.get('changes', []):
+
+                value = change.get('value', {})
+
+                contacts = value.get('contacts', [])
+                messages = value.get('messages', [])
+                statuses = value.get('statuses', [])
+
+                # Process incoming messages
+                for msg in messages:
+
+                    if msg.get('type') != 'text':
+                        continue
+
+                    phone = msg.get('from')
+                    message_id = msg.get('id')
+                    content = msg.get('text', {}).get('body', '')
+
+                    name = contacts[0].get(
+                        'profile', {}
+                    ).get('name', phone) if contacts else phone
+
+                    if not phone or not message_id or not content:
+                        continue
+
+                    platform, _ = Platform.objects.get_or_create(
+                        name='WhatsApp'
+                    )
+
+                    customer, _ = Customer.objects.get_or_create(
+                        phone=phone,
+                        defaults={'name': name}
+                    )
+
+                    conversation, _ = Conversation.objects.get_or_create(
+                        customer=customer,
+                        platform=platform,
+                        status='open'
+                    )
+
+                    Message.objects.get_or_create(
+                        external_message_id=message_id,
+                        defaults={
+                            'conversation': conversation,
+                            'message_type': 'incoming',
+                            'content': content
+                        }
+                    )
+
+                # Process outgoing message delivery statuses
+                for status_data in statuses:
+
+                    message_id = status_data.get('id')
+                    message_status = status_data.get('status')
+
+                    if message_id and message_status:
+
+                        Message.objects.filter(
+                            external_message_id=message_id
+                        ).update(
+                            status=message_status
+                        )
+
+                        print("Message ID:", message_id)
+                        print("Delivery Status:", message_status)
+
+        print("WhatsApp messages processed!", flush=True)
 
         return HttpResponse('EVENT_RECEIVED', status=200)
