@@ -1,12 +1,21 @@
+
+from django.urls import path
 from rest_framework.routers import DefaultRouter
+
 from .views import (
     PlatformViewSet,
     CustomerViewSet,
     ConversationViewSet,
     MessageViewSet,
+    TeamMemberViewSet,
     send_whatsapp_api,
-    whatsapp_webhook_verify
+    whatsapp_webhook_verify,
+    login_view,
+    dashboard_view,
+    logout_view,
+    
 )
+
 
 router = DefaultRouter()
 
@@ -14,12 +23,17 @@ router.register('platforms', PlatformViewSet)
 router.register('customers', CustomerViewSet)
 router.register('conversations', ConversationViewSet)
 router.register('messages', MessageViewSet)
+router.register('team-members', TeamMemberViewSet)
 
-urlpatterns = router.urls
-
-from django.urls import path
 
 urlpatterns = [
+    # Authentication
+    path('login/', login_view, name='login'),
+    path('dashboard/', dashboard_view, name='dashboard'),
+    path('logout/', logout_view, name='logout'),
+
+    # WhatsApp
     path('send-whatsapp/', send_whatsapp_api, name='send_whatsapp'),
     path('webhook/whatsapp/', whatsapp_webhook_verify, name='whatsapp_webhook'),
+
 ] + router.urls

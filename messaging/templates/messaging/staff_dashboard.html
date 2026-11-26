@@ -15,6 +15,20 @@
 .chat-head{padding:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.chat-body{height:390px;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:12px;background:#0d1729}.bubble{max-width:75%;padding:10px 12px;border-radius:12px;background:#202d45;color:#e7edfa}.bubble.mine{align-self:flex-end;background:#5146a8}.bubble small{display:block;color:#b4bfd4;font-size:10px;margin-top:5px}.chat-compose{padding:12px;display:flex;gap:8px;border-top:1px solid var(--line)}.chat-compose input{flex:1;min-width:0}.detail-body{padding:15px}.detail-line{padding:11px 0;border-bottom:1px solid var(--line)}.detail-line:last-child{border:0}.detail-line small{display:block;color:var(--muted);margin-bottom:4px}.empty{padding:35px;text-align:center;color:var(--muted)}.bar-row{margin:14px 0}.bar-label{display:flex;justify-content:space-between;font-size:12px}.bar-track{height:9px;background:#27344b;border-radius:10px;margin-top:7px;overflow:hidden}.bar-track span{display:block;height:100%;background:linear-gradient(90deg,#7b6bff,#35b6d5)}
 .modal-backdrop{position:fixed;inset:0;background:#050914bb;display:none;align-items:center;justify-content:center;padding:20px;z-index:20}.modal-backdrop.show{display:flex}.modal{width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.modal h3{margin:0 0 15px}.modal label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}.modal .field{width:100%}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.toast{position:fixed;right:24px;bottom:24px;background:#1b2941;border:1px solid #405477;border-radius:9px;padding:12px 16px;display:none;z-index:30}.toast.show{display:block}
 @media(max-width:1100px){.inbox-layout{grid-template-columns:260px minmax(280px,1fr)}.details-panel{display:none}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:760px){.sidebar{width:68px;padding:15px 8px}.brand{padding:0 6px 20px}.brand-copy,.nav-label,.nav-text,.count,.profile-copy{display:none}.nav button{justify-content:center;padding:12px 5px}.sidebar-bottom{padding:14px 5px}.profile-mini{justify-content:center}.topbar{padding:0 15px}.content{padding:20px 14px}.page-head{display:block}.page-head .actions{margin-top:14px}.two-col{grid-template-columns:1fr}.inbox-layout{grid-template-columns:1fr}.list-panel{max-height:260px}.chat-panel{min-height:500px}.stats{gap:9px}.stat-value{font-size:22px}}
+#logoutBtn {
+    background: transparent !important;
+    color: #94a3b8 !important;
+    border: none !important;
+    font: inherit;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+}
+
+#logoutBtn:hover {
+    background: #1e293b !important;
+    color: #ffffff !important;
+}
 </style></head>
 <body><div class="app">
 <aside class="sidebar"><div class="brand"><div class="brand-mark">S</div><div class="brand-copy"><strong>SocialDesk</strong><small>Unified Messaging</small></div></div>
@@ -24,7 +38,18 @@
 <button data-view="contacts"><span class="ico">♙</span><span class="nav-text">Contacts</span></button>
 <button data-view="activity"><span class="ico">◷</span><span class="nav-text">My Activity</span></button>
 </nav><div class="nav-label">ACCOUNT</div><nav class="nav"><button data-view="profile"><span class="ico">♧</span><span class="nav-text">My Profile</span></button></nav>
-<div class="sidebar-bottom"><div class="profile-mini"><div class="avatar">SA</div><div class="profile-copy"><strong>Sarah Ahmed</strong><small>Support Agent</small></div></div></div></aside>
+
+<div class="sidebar-bottom"><div class="profile-mini"><div class="avatar">SA</div><div class="profile-copy">
+    <button class="nav-item" id="logoutBtn"
+        onclick="window.location.href='{% url 'logout' %}'">
+        <span>⇥</span>
+        <span class="nav-text">Logout</span>
+    </button>
+</div>
+
+</aside>
+
+
 <main class="main"><header class="topbar"><div class="crumb">Workspace / <strong id="crumbCurrent">My Dashboard</strong></div><div class="top-right"><span class="staff-pill">SUPPORT AGENT</span><button class="icon-btn" onclick="notify('You are all caught up!')" title="Notifications">♧</button><div class="avatar">SA</div></div></header>
 <div class="content">
 <section class="view active" id="view-dashboard"><div class="page-head"><div><h1>Good evening, Sarah 👋</h1><p>Here is your support activity and the conversations that need attention.</p></div><div class="actions"><button class="btn primary" onclick="showView('inbox')">Open All Conversations →</button></div></div>

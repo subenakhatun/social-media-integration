@@ -1,14 +1,18 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from .pagination import MessagePagination
 from rest_framework.filters import SearchFilter, OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from .pagination import ConversationPagination
-
+from .models import UserProfile
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from .whatsapp_service import send_whatsapp_message
+from .permissions import IsAdmin, IsAuthenticatedStaff,CanManageTeam
+from django.contrib.auth.models import User
+from .serializers import UserProfileSerializer
+from rest_framework.exceptions import ValidationError
 
 
 from django.http import HttpResponse
@@ -29,55 +33,56 @@ from .serializers import (
 class PlatformViewSet(viewsets.ModelViewSet):
     queryset = Platform.objects.all()
     serializer_class = PlatformSerializer
+    permission_classes = [IsAdmin]
 
 
 class CustomerViewSet(viewsets.ModelViewSet):
-    queryset = Customer.objects.all()    
+    queryset = Customer.objects.all()
     serializer_class = CustomerSerializer
+
+    permission_classes = [IsAuthenticatedStaff]
+    http_method_names = ['get', 'head', 'options']
+
     pagination_class = ConversationPagination
     filter_backends = [SearchFilter]
     search_fields = ['name', 'phone', 'email']
 
 
 class ConversationViewSet(viewsets.ModelViewSet):
-    queryset = Conversation.objects.select_related('customer', 'platform').prefetch_related('messages')
+    queryset = Conversation.objects.select_related(
+        'customer', 'platform'
+    ).prefetch_related('messages')
+
     serializer_class = ConversationSerializer
 
-    pagination_class = ConversationPagination
+    permission_classes = [IsAuthenticatedStaff]
+    http_method_names = ['get', 'head', 'options']
 
-    filter_backends = [
-        SearchFilter,
-        DjangoFilterBackend,
-        OrderingFilter,
-    ]
+    pagination_class = ConversationPagination
+    filter_backends = [SearchFilter, DjangoFilterBackend, OrderingFilter]
 
     ordering_fields = ['updated_at', 'created_at']
     ordering = ['-updated_at']
 
-    search_fields = [
-        'customer__name',
-    ]
-
-    filterset_fields = [
-        'platform',
-        'status',
-    ]
+    search_fields = ['customer__name']
+    filterset_fields = ['platform', 'status']
 
 
 class MessageViewSet(viewsets.ModelViewSet):
     queryset = Message.objects.select_related(
-    'conversation',
-    'conversation__customer',
-    'conversation__platform')
+        'conversation',
+        'conversation__customer',
+        'conversation__platform'
+    )
+
     serializer_class = MessageSerializer
 
+    permission_classes = [IsAuthenticatedStaff]
+    http_method_names = ['get', 'head', 'options']
     pagination_class = MessagePagination
-
     filter_backends = [SearchFilter, OrderingFilter]
-    search_fields = [
-        'content',
-        'conversation__customer__name',
-    ]
+
+    search_fields = ['content', 'conversation__customer__name']
     ordering_fields = ['created_at', 'status']
     ordering = ['-created_at']
 
@@ -87,12 +92,9 @@ class MessageViewSet(viewsets.ModelViewSet):
         conversation_id = self.request.query_params.get('conversation')
 
         if conversation_id:
-            queryset = queryset.filter(
-                conversation_id=conversation_id
-            )
+            queryset = queryset.filter(conversation_id=conversation_id)
 
         return queryset
-
 
 
 
@@ -319,3 +321,116 @@ def whatsapp_webhook_verify(request):
         print("WhatsApp messages processed!", flush=True)
 
         return HttpResponse('EVENT_RECEIVED', status=200)
+
+
+
+
+# Authentication and Dashboard Views
+
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+
+
+# Login
+def login_view(request):
+
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+
+        username = request.POST.get('username')
+        password = request.POST.get('password')
+
+        user = authenticate(
+            request,
+            username=username,
+            password=password
+        )
+
+        if user is not None:
+            login(request, user)
+            return redirect('dashboard')
+
+        return render(request, 'messaging/login.html', {
+            'error': 'Invalid username or password'
+        })
+
+    return render(request, 'messaging/login.html')
+
+
+# Dashboard
+@login_required(login_url='login')
+def dashboard_view(request):
+
+    profile, created = UserProfile.objects.get_or_create(
+        user=request.user,
+        defaults={'role': 'staff'}
+    )
+
+    if request.user.is_superuser:
+        role = 'admin'
+    else:
+        role = profile.role
+
+    if role == 'admin':
+        return render(request, 'messaging/admin_dashboard.html')
+
+    elif role == 'manager':
+        return render(request, 'messaging/manager_dashboard.html')
+
+    elif role == 'staff':
+        return render(request, 'messaging/staff_dashboard.html')
+
+    return redirect('login')
+
+# Logout
+@login_required(login_url='login')
+def logout_view(request):
+
+    logout(request)
+
+    return redirect('login')
+
+
+class TeamMemberViewSet(viewsets.ModelViewSet):
+    queryset = UserProfile.objects.select_related('user').all()
+    serializer_class = UserProfileSerializer
+    permission_classes = [CanManageTeam]
+
+    def get_permissions(self):
+        if self.action == 'destroy':
+            return [IsAdmin()]
+        return super().get_permissions()
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        if self.request.user.profile.role == 'manager':
+            queryset = queryset.filter(role='staff')
+
+        return queryset
+
+    def perform_destroy(self, instance):
+        if instance.user == self.request.user:
+            raise ValidationError(
+                "You cannot delete your own account."
+            )
+
+        if instance.user.is_superuser:
+            raise ValidationError(
+                "Superuser account cannot be deleted."
+            )
+
+        instance.user.delete()
+
+    http_method_names = [
+        'get',
+        'post',
+        'put',
+        'patch',
+        'delete',
+        'head',
+        'options'
+    ]
+

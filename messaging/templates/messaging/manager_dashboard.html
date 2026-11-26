@@ -27,9 +27,26 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
 .toast{position:fixed;right:24px;bottom:24px;background:#1b2941;border:1px solid #405477;border-radius:9px;padding:12px 16px;display:none;z-index:30}.toast.show{display:block}
 @media(max-width:1100px){.inbox-layout{grid-template-columns:260px minmax(280px,1fr)}.inbox-layout .details-panel{display:none}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.sidebar{width:68px;padding:15px 8px}.brand{padding:0 6px 20px}.brand-copy,.nav-label,.nav button .nav-text,.nav .count,.profile-mini .profile-copy{display:none}.nav button{justify-content:center;padding:12px 5px}.sidebar-bottom{padding:14px 5px}.profile-mini{justify-content:center}.topbar{padding:0 15px}.content{padding:20px 14px}.page-head{display:block}.page-head .actions{margin-top:14px}.two-col{grid-template-columns:1fr}.inbox-layout{grid-template-columns:1fr}.inbox-panel.list-panel{max-height:260px}.inbox-panel.chat-panel{min-height:500px}.stats{gap:9px}.stat-value{font-size:22px}}
+#logoutBtn {
+    background: transparent !important;
+    color: #94a3b8 !important;
+    border: none !important;
+    font: inherit;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+}
+
+#logoutBtn:hover {
+    background: #1e293b !important;
+    color: #ffffff !important;
+}
 </style>
 </head>
 <body>
+  <form id="csrf-form" style="display:none;">
+    {% csrf_token %}
+  </form>
 <div class="app">
 <aside class="sidebar">
   <div class="brand"><div class="brand-mark">S</div><div class="brand-copy"><strong>SocialDesk</strong><small>Unified Messaging</small></div></div>
@@ -44,7 +61,13 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
   </nav>
   <div class="nav-label">ACCOUNT</div>
   <nav class="nav"><button data-view="profile"><span class="ico">⚙</span><span class="nav-text">My Profile</span></button></nav>
-  <div class="sidebar-bottom"><div class="profile-mini"><div class="avatar">MR</div><div class="profile-copy"><strong>Manager</strong><small>Manager account</small></div></div></div>
+  <div class="sidebar-bottom"><div class="profile-mini"><div class="avatar">SA</div><div class="profile-copy">
+    <button class="nav-item" id="logoutBtn"
+        onclick="window.location.href='{% url 'logout' %}'">
+        <span>⇥</span>
+        <span class="nav-text">Logout</span>
+    </button>
+</div>
 </aside>
 <main class="main">
 <header class="topbar"><div><div class="crumb">Workspace / <strong id="crumbCurrent">Dashboard</strong></div></div><div class="top-right"><span class="manager-pill">MANAGER ACCESS</span><button class="icon-btn" title="Notifications" onclick="notify('You are all caught up!')">♧</button><div class="avatar">MR</div></div></header>
@@ -138,7 +161,42 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
 </div>
 
 <div class="modal-backdrop" id="contactModal"><div class="modal"><h3>Add Contact</h3><label>Customer name</label><input class="field" id="newContactName" placeholder="Customer name"><label>Phone / Username</label><input class="field" id="newContactHandle" placeholder="Phone number or username"><label>Platform</label><select class="field" id="newContactPlatform"><option>WhatsApp</option><option>Messenger</option><option>Instagram</option></select><div class="modal-actions"><button class="btn" onclick="closeModal('contactModal')">Cancel</button><button class="btn primary" onclick="addContact()">Add Contact</button></div></div></div>
-<div class="modal-backdrop" id="teamModal"><div class="modal"><h3>Add Team Member</h3><label>Full name</label><input class="field" id="newTeamName" placeholder="Team member name"><label>Email</label><input class="field" id="newTeamEmail" placeholder="name@example.com"><label>Role</label><input class="field" value="Support Agent" disabled><div class="modal-actions"><button class="btn" onclick="closeModal('teamModal')">Cancel</button><button class="btn primary" onclick="addTeamMember()">Add Member</button></div></div></div>
+
+<div class="modal-backdrop" id="teamModal">
+    <div class="modal">
+        <h3>Add Team Member</h3>
+
+        <label>Username</label>
+        <input
+            class="field"
+            id="newTeamName"
+            placeholder="Enter username"
+        >
+
+        <label>Password</label>
+        <input
+            class="field"
+            id="newTeamPassword"
+            type="password"
+            placeholder="Enter password"
+        >
+
+        <label>Role</label>
+        <input class="field" value="Staff" disabled>
+
+        <div class="modal-actions">
+            <button class="btn" onclick="closeModal('teamModal')">
+                Cancel
+            </button>
+
+            <button class="btn primary" onclick="addTeamMember()">
+                Add Member
+            </button>
+        </div>
+    </div>
+</div>
+
+
 <div class="modal-backdrop" id="assignModal"><div class="modal"><h3>Assign a Conversation</h3><label>Customer</label><select class="field" id="assignCustomer"></select><label>Assign to</label><select class="field" id="assignAgent"><option>Sarah Ahmed</option><option>Rahim Khan</option><option>Nusrat Jahan</option></select><div class="modal-actions"><button class="btn" onclick="closeModal('assignModal')">Cancel</button><button class="btn primary" onclick="saveAssignment()">Assign</button></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -152,7 +210,7 @@ const conversations=[
 ];
 let selectedId=1;
 let contacts=[['Fatima Akter','8801712345678','WhatsApp','4','Today'],['Tanvir Hasan','@tanvir.hasan','Messenger','3','Today'],['Nusrat Jahan','@nusrat.j','Instagram','2','Yesterday'],['Sabbir Ahmed','8801812345678','WhatsApp','5','Yesterday'],['Maliha Islam','@maliha.islam','Messenger','1','Today']];
-let team=[['Sarah Ahmed','Support Agent','Online','14','8'],['Rahim Khan','Support Agent','Online','12','7'],['Nusrat Jahan','Support Agent','Away','10','5']];
+let team = [];
 function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+name).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));document.getElementById('crumbCurrent').textContent=({dashboard:'Dashboard',inbox:'All Conversations',contacts:'Contacts',team:'Team Members',performance:'Team Performance',reports:'Reports',profile:'My Profile'})[name];if(name==='inbox')renderConversations();if(name==='contacts')renderContacts();if(name==='team'||name==='performance'){renderTeam();renderPerformance()}window.scrollTo(0,0)}
 document.querySelectorAll('.nav button[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 function notify(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),2400)}
@@ -171,9 +229,125 @@ function renderContacts(){const q=(document.getElementById('contactSearch')?.val
 function filterContacts(){renderContacts()}
 function openContactChat(name){const c=conversations.find(x=>x.name===name);if(c){selectedId=c.id;showView('inbox')}else notify('No conversation is available for this contact yet')}
 function addContact(){const n=document.getElementById('newContactName').value.trim(),h=document.getElementById('newContactHandle').value.trim(),p=document.getElementById('newContactPlatform').value;if(!n||!h){notify('Please fill in name and phone/username');return}contacts.unshift([n,h,p,'0','Just added']);renderContacts();closeModal('contactModal');document.getElementById('newContactName').value='';document.getElementById('newContactHandle').value='';notify('Contact added in this demo')}
-function renderTeam(){document.getElementById('teamCount').textContent=team.length;document.getElementById('teamBody').innerHTML=team.map((m,i)=>`<tr><td><div class="person"><div class="avatar">${m[0].split(' ').map(x=>x[0]).join('')}</div><strong>${escapeHtml(m[0])}</strong></div></td><td>${m[1]}</td><td><span class="tag ${m[2]==='Online'?'green':'orange'}">${m[2]}</span></td><td>${m[3]}</td><td>${m[4]}</td><td><button class="btn small" onclick="viewAgent(${i})">View</button></td></tr>`).join('')}
-function viewAgent(i){const m=team[i];notify(m[0]+' · '+m[3]+' assigned · '+m[4]+' resolved today')}
-function addTeamMember(){const n=document.getElementById('newTeamName').value.trim(),e=document.getElementById('newTeamEmail').value.trim();if(!n||!e){notify('Please enter name and email');return}team.push([n,'Support Agent','Offline','0','0']);renderTeam();closeModal('teamModal');document.getElementById('newTeamName').value='';document.getElementById('newTeamEmail').value='';notify('Team member added to demo list')}
+
+
+async function renderTeam() {
+    try {
+        const response = await fetch('/api/team-members/', {
+            method: 'GET',
+            credentials: 'same-origin'
+        });
+
+        if (!response.ok) {
+            throw new Error('Unable to load team members');
+        }
+
+        const members = await response.json();
+
+        team = members.map(member => [
+            member.username,
+            member.role,
+            'Offline',
+            '—',
+            '—'
+        ]);
+
+        document.getElementById('teamCount').textContent = team.length;
+
+        document.getElementById('teamBody').innerHTML =
+            members.map((member, index) => `
+                <tr>
+                    <td>
+                        <div class="person">
+                            <div class="avatar">
+                                ${escapeHtml(member.username.substring(0, 2).toUpperCase())}
+                            </div>
+                            <strong>${escapeHtml(member.username)}</strong>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="tag ${member.role === 'manager' ? 'orange' : 'green'}">
+                            ${escapeHtml(member.role)}
+                        </span>
+                    </td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>
+                        <button class="btn small" onclick="viewAgent(${index})">
+                            View
+                        </button>
+                    </td>
+                </tr>
+            `).join('') || `
+                <tr>
+                    <td colspan="6" class="empty">No team members found.</td>
+                </tr>
+            `;
+
+        renderPerformance();
+
+    } catch (error) {
+        notify(error.message);
+    }
+}
+
+function viewAgent(index) {
+    const member = team[index];
+    if (member) {
+        notify(member[0] + ' · Role: ' + member[1]);
+    }
+}
+
+async function addTeamMember() {
+    const username = document.getElementById('newTeamName').value.trim();
+    const password = document.getElementById('newTeamPassword').value;
+
+    if (!username || !password) {
+        notify('Please enter username and password');
+        return;
+    }
+
+    const csrfToken = document.querySelector(
+        '#csrf-form input[name="csrfmiddlewaretoken"]'
+    ).value;
+
+    try {
+        const response = await fetch('/api/team-members/', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({
+                username: username,
+                password: password,
+                role: 'staff'
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(JSON.stringify(data));
+        }
+
+        closeModal('teamModal');
+
+        document.getElementById('newTeamName').value = '';
+        document.getElementById('newTeamPassword').value = '';
+
+        notify('Team member created successfully!');
+
+        await renderTeam();
+
+    } catch (error) {
+        notify(error.message);
+    }
+}
+
+
 function renderPerformance(){document.getElementById('performanceBars').innerHTML=team.map(m=>`<div class="bar-row"><div class="bar-label"><span>${escapeHtml(m[0])}</span><strong>${m[4]} resolved</strong></div><div class="bar-track"><span style="width:${Math.min(100,Number(m[4])*10+10)}%"></span></div></div>`).join('')}
 function exportTable(bodyId,filename){const rows=[...document.querySelectorAll('#'+bodyId+' tr')].map(tr=>[...tr.children].map(td=>'"'+td.innerText.replace(/"/g,'""')+'"').join(','));downloadCsv(filename,rows.join('\n'))}
 function exportReport(){downloadCsv('manager-report.csv','Metric,Value\nTotal conversations,248\nResolved conversations,212\nResolution rate,85.5%\nAverage response time,3m 12s\nWhatsApp,124\nMessenger,76\nInstagram,48')}

@@ -119,6 +119,10 @@ th{color:var(--muted);font-weight:500}
 </head>
 
 <body>
+<form id="csrf-form" style="display: none;">
+    {% csrf_token %}
+</form>
+
 <div class="app">
 
 <aside class="sidebar">
@@ -134,8 +138,13 @@ th{color:var(--muted);font-weight:500}
     <button class="nav-item" data-view="settings"><span>⚙</span><span class="nav-text">Settings</span></button>
 
     <div class="sidebar-bottom">
-        <button class="nav-item" id="logoutBtn"><span>⇥</span><span class="nav-text">Logout</span></button>
+        <button class="nav-item" id="logoutBtn"
+            onclick="window.location.href='{% url 'logout' %}'">
+            <span>⇥</span>
+            <span class="nav-text">Logout</span>
+        </button>
     </div>
+    
 </aside>
 
 <main class="main">
