@@ -1,0 +1,480 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SS Academy | Social Inbox</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --bg:#0b1225;
+    --sidebar:#101a32;
+    --panel:#14213d;
+    --card:#192947;
+    --border:#2a3b5d;
+    --text:#edf3ff;
+    --muted:#91a4c7;
+    --blue:#0875f9;
+    --green:#12c875;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{height:100vh;display:flex}
+.sidebar{width:250px;flex-shrink:0;background:var(--sidebar);border-right:1px solid var(--border);padding:24px 14px;display:flex;flex-direction:column}
+.brand{padding:8px 12px 45px;font-size:21px;font-weight:800}
+.brand span{color:var(--green)}
+.brand small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+.nav-label{font-size:10px;letter-spacing:1.5px;color:#7186aa;padding:15px 12px}
+.nav-item{width:100%;display:flex;align-items:center;gap:13px;border:0;background:transparent;color:#b9c9e5;padding:15px 13px;border-radius:10px;margin-bottom:6px;text-align:left;font-size:13px}
+.nav-item:hover,.nav-item.active{background:#1d3155;color:white}
+.nav-item.active{border-left:4px solid var(--blue)}
+.nav-count{margin-left:auto;background:var(--blue);padding:4px 8px;border-radius:20px}
+.sidebar-bottom{margin-top:auto}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:70px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 25px;background:var(--sidebar);border-bottom:1px solid var(--border);gap:15px}
+.searchbox{max-width:600px;width:65%;background:#1b2a49;border:1px solid var(--border);padding:12px 16px;border-radius:11px;display:flex;gap:10px}
+.searchbox input{background:none;border:0;outline:0;color:white;width:100%}
+.searchbox input::placeholder{color:var(--muted)}
+.admin{background:#1b2a49;padding:10px 15px;border-radius:25px;font-size:12px}
+.page-heading{padding:20px 26px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
+.page-heading h1{font-size:23px;margin-bottom:5px}
+.page-heading p{font-size:12px;color:var(--muted)}
+.page-body{flex:1;min-height:0;overflow:auto}
+.view{display:none;height:100%;min-height:0}
+.view.active{display:flex;flex-direction:column}
+.content{padding:25px;overflow:auto}
+.muted{color:var(--muted)}
+.small{font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:19px}
+.stat-title{color:var(--muted);font-size:12px}
+.stat-number{font-size:28px;font-weight:800;margin-top:12px}
+.stat-icon{font-size:22px;margin-bottom:13px}
+.section-title{font-size:16px;font-weight:700;margin-bottom:16px}
+.two-col{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-top:22px}
+.activity{padding:13px 0;border-bottom:1px solid var(--border);font-size:12px}
+.activity:last-child{border:0}
+.btn{border:1px solid var(--border);background:#1b2a49;color:var(--text);border-radius:8px;padding:10px 14px;font-size:12px}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:white}
+.btn.green{background:#0c9f5b;border-color:#0c9f5b;color:white}
+.btn:hover{filter:brightness(1.15)}
+.inbox-layout{display:flex;flex:1;min-height:0}
+.conversation-panel{width:390px;flex-shrink:0;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.platform-filters,.status-filters{display:flex;gap:5px;padding:13px;overflow-x:auto;border-bottom:1px solid var(--border)}
+.platform-btn,.status-btn{white-space:nowrap;background:#1b2a49;color:#c7d5ed;border:1px solid transparent;border-radius:9px;padding:10px;font-size:11px}
+.platform-btn.active,.status-btn.active{background:var(--blue);color:white}
+.conversation-list{flex:1;overflow:auto}
+.conversation-item{display:flex;gap:12px;padding:15px 13px;border-bottom:1px solid var(--border);cursor:pointer}
+.conversation-item:hover,.conversation-item.active{background:#1c3155}
+.avatar{width:45px;height:45px;border-radius:50%;background:#47628e;display:grid;place-items:center;font-weight:700;flex-shrink:0}
+.conversation-info{flex:1;min-width:0}
+.contact-top{display:flex;justify-content:space-between;gap:6px;font-size:12px;margin-bottom:7px}
+.preview{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.platform-name{font-size:10px;margin-top:7px}
+.unread{background:var(--blue);border-radius:50%;padding:4px 7px;font-size:10px;height:22px}
+.chat-panel{flex:1;min-width:0;display:flex;flex-direction:column;background:#0c152b}
+.chat-header{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.chat-person{display:flex;align-items:center;gap:12px}
+.chat-person h3{font-size:14px;margin-bottom:5px}
+.chat-person p{font-size:11px;color:var(--muted)}
+.messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px}
+.day{text-align:center;color:var(--muted);font-size:11px;margin-bottom:12px}
+.message{max-width:75%;padding:12px 15px;border-radius:12px;font-size:12px;line-height:1.6}
+.message.incoming{align-self:flex-start;background:#1d2b48;border:1px solid var(--border)}
+.message.outgoing{align-self:flex-end;background:#09633f;border:1px solid #138653}
+.message-time{display:block;text-align:right;font-size:9px;color:#c1d1e8;margin-top:5px}
+.composer{padding:13px;border-top:1px solid var(--border);display:flex;gap:9px}
+.composer input{flex:1;min-width:0;background:#192947;border:1px solid var(--border);border-radius:9px;padding:13px;color:white;outline:0}
+.composer button{background:var(--green);color:white;border:0;border-radius:9px;padding:0 20px;font-weight:700}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:14px 12px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:500}
+.status-pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#174a39;color:#70e6ad;font-size:10px}
+.member-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.member-card{text-align:center}
+.member-card .avatar{margin:0 auto 12px;width:60px;height:60px}
+.form-group{margin-bottom:18px}
+.form-group label{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}
+.form-group input,.form-group select{width:100%;background:#0f1b34;border:1px solid var(--border);border-radius:8px;padding:12px;color:white}
+.platform-setting{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--border)}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:35px}
+@media(max-width:1050px){
+ .sidebar{width:190px}.conversation-panel{width:320px}.grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:720px){
+ body{overflow:auto}.app{min-height:100vh;height:auto}.sidebar{width:65px;padding:15px 5px}
+ .brand{font-size:0;padding:5px;text-align:center}.brand:before{content:"🎓";font-size:24px}
+ .brand small,.nav-label,.nav-text,.nav-count{display:none}
+ .nav-item{justify-content:center;padding:14px 4px}
+ .main{min-height:100vh}.topbar{padding:10px}.page-heading{padding:15px}
+ .inbox-layout{flex-direction:column}.conversation-panel{width:100%;min-height:300px}
+ .chat-panel{min-height:480px}.two-col,.member-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar">
+    <div class="brand">🎓 SS <span>Academy</span><small>Learn · Grow · Excel</small></div>
+
+    <div class="nav-label">WORKSPACE</div>
+    <button class="nav-item active" data-view="dashboard"><span>▦</span><span class="nav-text">Dashboard</span></button>
+    <button class="nav-item" data-view="inbox"><span>▣</span><span class="nav-text">Inbox</span><span class="nav-count">12</span></button>
+    <button class="nav-item" data-view="contacts"><span>♟</span><span class="nav-text">Contacts</span></button>
+
+    <div class="nav-label">MANAGEMENT</div>
+    <button class="nav-item" data-view="team"><span>♙</span><span class="nav-text">Team Members</span></button>
+    <button class="nav-item" data-view="settings"><span>⚙</span><span class="nav-text">Settings</span></button>
+
+    <div class="sidebar-bottom">
+        <button class="nav-item" id="logoutBtn"><span>⇥</span><span class="nav-text">Logout</span></button>
+    </div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+    <div class="searchbox">⌕ <input id="globalSearch" placeholder="Search customers... (Name or Phone)"></div>
+    <div class="admin">🔔 &nbsp; Admin ▾</div>
+</header>
+
+<div class="page-heading">
+    <div>
+        <h1 id="pageTitle">Dashboard</h1>
+        <p id="pageSubtitle">Welcome to SS Academy Social Inbox</p>
+    </div>
+    <div class="muted small">● System Workspace</div>
+</div>
+
+<div class="page-body">
+
+<!-- DASHBOARD PAGE -->
+<section class="view active" id="view-dashboard">
+<div class="content">
+    <div class="grid">
+        <div class="card"><div class="stat-icon">✉️</div><div class="stat-title">Total Messages</div><div class="stat-number">248</div><div class="small muted">Across all platforms</div></div>
+        <div class="card"><div class="stat-icon">🔵</div><div class="stat-title">Unread Messages</div><div class="stat-number">12</div><div class="small muted">Need your attention</div></div>
+        <div class="card"><div class="stat-icon">👥</div><div class="stat-title">Total Contacts</div><div class="stat-number">86</div><div class="small muted">All customers</div></div>
+        <div class="card"><div class="stat-icon">🟢</div><div class="stat-title">Open Conversations</div><div class="stat-number">10</div><div class="small muted">Currently active</div></div>
+    </div>
+    <div class="two-col">
+        <div class="card">
+            <div class="section-title">Recent Conversations</div>
+            <div class="activity">🟢 &nbsp; <b>Subena</b> — WhatsApp <span class="muted"> · New message</span></div>
+            <div class="activity">🔵 &nbsp; <b>Rakib Hasan</b> — Messenger <span class="muted"> · Thank you!</span></div>
+            <div class="activity">📸 &nbsp; <b>Nusrat Jahan</b> — Instagram <span class="muted"> · Course inquiry</span></div>
+            <button class="btn primary" style="margin-top:15px" data-goto="inbox">Open Inbox →</button>
+        </div>
+        <div class="card">
+            <div class="section-title">Platform Overview</div>
+            <div class="activity">🟢 WhatsApp <span class="muted"> — Connected in current project</span></div>
+            <div class="activity">🔵 Messenger <span class="muted"> — Integration pending</span></div>
+            <div class="activity">📸 Instagram <span class="muted"> — Integration pending</span></div>
+        </div>
+    </div>
+</div>
+</section>
+
+<!-- INBOX PAGE -->
+<section class="view" id="view-inbox">
+<div class="inbox-layout">
+    <div class="conversation-panel">
+        <div class="platform-filters">
+            <button class="platform-btn active" data-platform="all">▱ All</button>
+            <button class="platform-btn" data-platform="WhatsApp">🟢 WhatsApp</button>
+            <button class="platform-btn" data-platform="Messenger">🔵 Messenger</button>
+            <button class="platform-btn" data-platform="Instagram">📸 Instagram</button>
+        </div>
+        <div class="status-filters">
+            <button class="status-btn active" data-status="all">All</button>
+            <button class="status-btn" data-status="open">Open</button>
+            <button class="status-btn" data-status="closed">Closed</button>
+        </div>
+        <div class="conversation-list" id="conversationList"></div>
+    </div>
+
+    <div class="chat-panel">
+        <div class="chat-header">
+            <div class="chat-person">
+                <div class="avatar" id="chatAvatar">S</div>
+                <div><h3 id="chatName">Subena</h3><p id="chatPlatform">WhatsApp · +8801894858170</p></div>
+            </div>
+            <button class="btn" id="closeConversation">Close Conversation</button>
+        </div>
+        <div class="messages" id="messageList"></div>
+        <form class="composer" id="replyForm">
+            <input id="replyInput" placeholder="Type your message here..." autocomplete="off">
+            <button type="submit">Send ➤</button>
+        </form>
+    </div>
+</div>
+</section>
+
+<!-- CONTACTS PAGE -->
+<section class="view" id="view-contacts">
+<div class="content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div><h2 class="section-title">All Contacts</h2><p class="muted small">Manage your customer information</p></div>
+        <button class="btn primary" id="addContactBtn">+ Add Contact</button>
+    </div>
+    <div class="card table-wrap">
+        <table><thead><tr><th>Name</th><th>Phone</th><th>Platform</th><th>Conversations</th><th>Status</th></tr></thead>
+        <tbody id="contactsTable"></tbody></table>
+    </div>
+</div>
+</section>
+
+<!-- TEAM PAGE -->
+<section class="view" id="view-team">
+<div class="content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div><h2 class="section-title">Team Members</h2><p class="muted small">Manage your support team</p></div>
+        <button class="btn primary" id="addMemberBtn">+ Add Member</button>
+    </div>
+    <div class="member-grid" id="memberGrid"></div>
+</div>
+</section>
+
+<!-- SETTINGS PAGE -->
+<section class="view" id="view-settings">
+<div class="content">
+    <div class="card" style="max-width:700px">
+        <h2 class="section-title">Platform Connections</h2>
+        <div class="platform-setting"><div>🟢 <b>WhatsApp</b><div class="muted small">WhatsApp Business API</div></div><span class="status-pill">Backend configured</span></div>
+        <div class="platform-setting"><div>🔵 <b>Facebook Messenger</b><div class="muted small">Messenger Platform API</div></div><span class="status-pill" style="background:#493c20;color:#f3cb79">Not connected</span></div>
+        <div class="platform-setting"><div>📸 <b>Instagram</b><div class="muted small">Instagram Messaging API</div></div><span class="status-pill" style="background:#493c20;color:#f3cb79">Not connected</span></div>
+    </div>
+    <div class="card" style="max-width:700px;margin-top:18px">
+        <h2 class="section-title">Workspace Settings</h2>
+        <div class="form-group"><label>Academy Name</label><input value="SS Academy"></div>
+        <div class="form-group"><label>Admin Display Name</label><input value="Admin"></div>
+        <button class="btn primary" id="saveSettings">Save Settings</button>
+    </div>
+</div>
+</section>
+
+</div>
+</main>
+</div>
+
+<script>
+const conversations = [
+ {id:1,name:"Subena",phone:"+8801894858170",platform:"WhatsApp",status:"open",unread:2,initial:"S",messages:[
+  {direction:"incoming",text:"Hello! I need some information about your academy.",time:"10:25 AM"},
+  {direction:"outgoing",text:"Hello! Welcome to SS Academy. How can we help you?",time:"10:27 AM"},
+  {direction:"incoming",text:"I want to know about your admission process.",time:"10:30 AM"}
+ ]},
+ {id:2,name:"Rakib Hasan",phone:"",platform:"Messenger",status:"open",unread:1,initial:"R",messages:[
+  {direction:"incoming",text:"Hello, I want to know about your courses.",time:"09:40 AM"},
+  {direction:"incoming",text:"Thank you!",time:"09:45 AM"}
+ ]},
+ {id:3,name:"Nusrat Jahan",phone:"",platform:"Instagram",status:"open",unread:0,initial:"N",messages:[
+  {direction:"incoming",text:"Can you tell me about the course?",time:"Yesterday"}
+ ]},
+ {id:4,name:"Tanzim Ahmed",phone:"88017XXXXXXX",platform:"WhatsApp",status:"open",unread:0,initial:"T",messages:[
+  {direction:"incoming",text:"I want to join the Math class.",time:"Yesterday"}
+ ]},
+ {id:5,name:"Farhan Islam",phone:"",platform:"Messenger",status:"closed",unread:0,initial:"F",messages:[
+  {direction:"incoming",text:"What are the timings?",time:"Nov 22"}
+ ]},
+ {id:6,name:"Aysha Rahman",phone:"",platform:"Instagram",status:"closed",unread:0,initial:"A",messages:[
+  {direction:"incoming",text:"Thank you so much!",time:"Nov 22"}
+ ]}
+];
+
+const team = [
+ {name:"Admin",role:"Administrator",initial:"A"},
+ {name:"Support Staff 1",role:"Support Agent",initial:"S"},
+ {name:"Support Staff 2",role:"Support Agent",initial:"S"}
+];
+
+let selectedId = 1;
+let platformFilter = "all";
+let statusFilter = "all";
+let globalQuery = "";
+
+const $ = id => document.getElementById(id);
+
+function showView(view){
+ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+ const target = $("view-"+view);
+ if(target) target.classList.add("active");
+
+ document.querySelectorAll(".nav-item[data-view]").forEach(b=>{
+  b.classList.toggle("active",b.dataset.view===view);
+ });
+
+ const titles = {
+  dashboard:["Dashboard","Welcome to SS Academy Social Inbox"],
+  inbox:["Unified Inbox","Manage all your social media messages in one place"],
+  contacts:["Contacts","Manage your customers and contact information"],
+  team:["Team Members","Manage your staff and access roles"],
+  settings:["Settings","Manage your workspace and platform connections"]
+ };
+ $("pageTitle").textContent=titles[view][0];
+ $("pageSubtitle").textContent=titles[view][1];
+
+ if(view==="inbox") renderInbox();
+ if(view==="contacts") renderContacts();
+ if(view==="team") renderTeam();
+}
+
+document.querySelectorAll(".nav-item[data-view]").forEach(btn=>{
+ btn.addEventListener("click",()=>showView(btn.dataset.view));
+});
+document.querySelectorAll("[data-goto]").forEach(btn=>{
+ btn.addEventListener("click",()=>showView(btn.dataset.goto));
+});
+
+function renderInbox(){
+ const list=$("conversationList");
+ const filtered=conversations.filter(c=>{
+  const platformOK=platformFilter==="all"||c.platform===platformFilter;
+  const statusOK=statusFilter==="all"||c.status===statusFilter;
+  const q=globalQuery.toLowerCase();
+  const searchOK=!q||c.name.toLowerCase().includes(q)||c.phone.toLowerCase().includes(q);
+  return platformOK&&statusOK&&searchOK;
+ });
+
+ list.innerHTML="";
+ if(!filtered.length){
+  list.innerHTML='<div class="empty">No conversations found.</div>';
+ }else{
+  filtered.forEach(c=>{
+   const el=document.createElement("div");
+   el.className="conversation-item"+(c.id===selectedId?" active":"");
+   const icon=c.platform==="WhatsApp"?"🟢":c.platform==="Messenger"?"🔵":"📸";
+   const last=c.messages[c.messages.length-1];
+   el.innerHTML=`
+    <div class="avatar">${c.initial}</div>
+    <div class="conversation-info">
+     <div class="contact-top"><b>${escapeHTML(c.name)}</b><span class="muted small">${escapeHTML(last.time)}</span></div>
+     <div class="preview">${escapeHTML(last.text)}</div>
+     <div class="platform-name">${icon} ${c.platform}</div>
+    </div>
+    ${c.unread?`<span class="unread">${c.unread}</span>`:""}
+   `;
+   el.addEventListener("click",()=>selectConversation(c.id));
+   list.appendChild(el);
+  });
+ }
+ document.querySelectorAll(".platform-btn").forEach(b=>b.classList.toggle("active",b.dataset.platform===platformFilter));
+ document.querySelectorAll(".status-btn").forEach(b=>b.classList.toggle("active",b.dataset.status===statusFilter));
+ renderChat();
+}
+
+function selectConversation(id){
+ selectedId=id;
+ const c=conversations.find(x=>x.id===id);
+ if(c)c.unread=0;
+ renderInbox();
+}
+
+function renderChat(){
+ const c=conversations.find(x=>x.id===selectedId);
+ if(!c)return;
+ $("chatAvatar").textContent=c.initial;
+ $("chatName").textContent=c.name;
+ $("chatPlatform").textContent=c.platform+(c.phone?" · "+c.phone:"");
+ $("closeConversation").textContent=c.status==="open"?"Close Conversation":"Reopen Conversation";
+ $("messageList").innerHTML='<div class="day">Conversation History</div>';
+ c.messages.forEach(m=>{
+  const el=document.createElement("div");
+  el.className="message "+m.direction;
+  el.innerHTML=escapeHTML(m.text)+'<span class="message-time">'+escapeHTML(m.time)+'</span>';
+  $("messageList").appendChild(el);
+ });
+ $("messageList").scrollTop=$("messageList").scrollHeight;
+}
+
+document.querySelectorAll(".platform-btn").forEach(b=>{
+ b.addEventListener("click",()=>{platformFilter=b.dataset.platform;renderInbox()});
+});
+document.querySelectorAll(".status-btn").forEach(b=>{
+ b.addEventListener("click",()=>{statusFilter=b.dataset.status;renderInbox()});
+});
+
+$("globalSearch").addEventListener("input",e=>{
+ globalQuery=e.target.value;
+ if($("view-inbox").classList.contains("active"))renderInbox();
+ if($("view-contacts").classList.contains("active"))renderContacts();
+});
+
+$("replyForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const text=$("replyInput").value.trim();
+ if(!text)return;
+ const c=conversations.find(x=>x.id===selectedId);
+ c.messages.push({direction:"outgoing",text:text,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})});
+ $("replyInput").value="";
+ renderChat();
+ alert("Demo message added to this screen. Real platform sending will be connected to the Django API next.");
+});
+
+$("closeConversation").addEventListener("click",()=>{
+ const c=conversations.find(x=>x.id===selectedId);
+ c.status=c.status==="open"?"closed":"open";
+ renderInbox();
+});
+
+function renderContacts(){
+ const q=globalQuery.toLowerCase();
+ const rows=conversations.filter(c=>!q||c.name.toLowerCase().includes(q)||c.phone.toLowerCase().includes(q));
+ $("contactsTable").innerHTML=rows.map(c=>`
+ <tr><td><b>${escapeHTML(c.name)}</b></td><td>${escapeHTML(c.phone||"Not provided")}</td>
+ <td>${c.platform}</td><td>${c.messages.length}</td>
+ <td><span class="status-pill">${c.status}</span></td></tr>
+ `).join("")||'<tr><td colspan="5" class="empty">No contacts found</td></tr>';
+}
+
+function renderTeam(){
+ $("memberGrid").innerHTML=team.map(m=>`
+ <div class="card member-card"><div class="avatar">${m.initial}</div>
+ <b>${escapeHTML(m.name)}</b><p class="muted small" style="margin-top:7px">${escapeHTML(m.role)}</p>
+ <span class="status-pill" style="margin-top:12px">Active</span></div>
+ `).join("");
+}
+
+$("addContactBtn").addEventListener("click",()=>{
+ const name=prompt("Enter customer name:");
+ if(!name||!name.trim())return;
+ const phone=prompt("Enter phone number (optional):")||"";
+ conversations.push({id:Date.now(),name:name.trim(),phone,platform:"WhatsApp",status:"open",unread:0,initial:name.trim()[0].toUpperCase(),messages:[]});
+ renderContacts();
+ alert("Demo contact added. Database saving will be connected later.");
+});
+
+$("addMemberBtn").addEventListener("click",()=>{
+ const name=prompt("Enter staff member name:");
+ if(!name||!name.trim())return;
+ team.push({name:name.trim(),role:"Support Agent",initial:name.trim()[0].toUpperCase()});
+ renderTeam();
+ alert("Demo staff member added. Real staff account creation will be connected later.");
+});
+
+$("saveSettings").addEventListener("click",()=>{
+ alert("These settings are currently a frontend demo. Database saving will be connected later.");
+});
+
+$("logoutBtn").addEventListener("click",()=>{
+ alert("Logout will be connected to Django authentication.");
+});
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,ch=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[ch]));
+}
+
+renderInbox();
+renderContacts();
+renderTeam();
+</script>
+</body>
+</html>

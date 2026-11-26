@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manager Workspace | Social Inbox</title>
+<style>
+:root{--bg:#0b1020;--panel:#111a2e;--panel2:#172238;--line:#26344d;--text:#edf2ff;--muted:#91a0ba;--accent:#7c6cff;--green:#20c997;--orange:#ffb454;--red:#ff6b7a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:inherit}
+.app{display:flex;min-height:100vh}.sidebar{width:248px;background:#0e1729;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:11px;padding:0 10px 25px}.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#8b7bff,#4b8dff);display:grid;place-items:center;font-weight:800;font-size:17px}.brand strong{font-size:16px;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.nav-label{color:#65748f;font-size:10px;font-weight:800;letter-spacing:1.4px;padding:15px 12px 8px}.nav{display:grid;gap:5px}.nav button{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:9px;background:transparent;color:#aab7ce;text-align:left;width:100%;transition:.15s}.nav button:hover,.nav button.active{background:#202b47;color:#fff}.nav button.active{box-shadow:inset 3px 0 var(--accent)}.ico{width:19px;text-align:center;font-size:16px}.nav .count{margin-left:auto;background:#293957;color:#dbe5ff;padding:2px 7px;border-radius:20px;font-size:10px}
+.sidebar-bottom{margin-top:auto;border-top:1px solid var(--line);padding:15px 8px 0}.profile-mini{display:flex;align-items:center;gap:10px}.avatar{width:34px;height:34px;border-radius:50%;background:#364b73;display:grid;place-items:center;font-weight:700;color:#fff;flex-shrink:0}.profile-mini small{display:block;color:var(--muted);font-size:11px}.profile-mini strong{font-size:12px}
+.main{flex:1;min-width:0}.topbar{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:#0d1526;position:sticky;top:0;z-index:5}.crumb{color:var(--muted);font-size:12px}.top-right{display:flex;align-items:center;gap:16px}.icon-btn{background:var(--panel2);border:1px solid var(--line);border-radius:9px;width:37px;height:37px}.manager-pill{padding:7px 11px;border:1px solid #3b4770;border-radius:20px;color:#c9c2ff;font-size:11px;background:#1b2140}
+.content{padding:28px 30px 40px;max-width:1600px;margin:auto}.view{display:none}.view.active{display:block}.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:23px}.page-head h1{font-size:24px;margin:0 0 5px}.page-head p{margin:0;color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap}
+.btn{padding:9px 13px;border-radius:8px;background:#263550;color:#e8eeff;border:1px solid #344663}.btn:hover{filter:brightness(1.15)}.btn.primary{background:var(--accent);border-color:var(--accent);color:white}.btn.success{background:#126b58;border-color:#16876d}.btn.danger{background:#572b3a;border-color:#754052}.btn.small{padding:6px 9px;font-size:12px}
+.grid{display:grid;gap:16px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px}.stat-top{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.stat-value{font-size:27px;font-weight:750;margin:12px 0 5px}.trend{font-size:11px;color:var(--green)}.muted{color:var(--muted)}.two-col{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}.three-col{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card h3{font-size:15px;margin:0 0 15px}.row-between{display:flex;align-items:center;justify-content:space-between;gap:10px}.activity{display:grid;gap:14px}.activity-item{display:flex;gap:11px;align-items:flex-start}.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);margin-top:5px;flex-shrink:0}.activity-item p{margin:0}.activity-item small{color:var(--muted)}
+.progress{height:7px;background:#26334b;border-radius:10px;overflow:hidden;margin:8px 0 5px}.progress span{height:100%;display:block;background:linear-gradient(90deg,#796bff,#37b7d8);border-radius:10px}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:15px}.field{background:#0d1729;border:1px solid var(--line);border-radius:8px;padding:9px 11px;color:var(--text);outline:none;min-width:170px}.field:focus{border-color:var(--accent)}.field::placeholder{color:#71809a}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px;background:var(--panel)}table{width:100%;border-collapse:collapse;min-width:680px}th,td{padding:13px 15px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}th{color:#8e9db7;font-size:11px;text-transform:uppercase;letter-spacing:.7px;background:#131e33}td{font-size:13px}tr:last-child td{border-bottom:0}.person{display:flex;align-items:center;gap:9px}.person .avatar{width:30px;height:30px;font-size:11px}.tag{font-size:10px;padding:4px 8px;border-radius:20px;background:#293650;color:#c9d6ef}.tag.green{background:#153f3b;color:#67e1c1}.tag.orange{background:#493820;color:#ffd08a}.tag.red{background:#4a2935;color:#ff9cac}
+.inbox-layout{display:grid;grid-template-columns:300px minmax(300px,1fr) 250px;gap:13px;min-height:610px}.inbox-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}.inbox-head{padding:14px;border-bottom:1px solid var(--line)}.conversation-list{max-height:560px;overflow:auto}.conversation{padding:13px;border-bottom:1px solid var(--line);cursor:pointer}.conversation:hover,.conversation.selected{background:#202b45}.conversation .row-between{margin-bottom:6px}.conversation p{margin:0;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.platform{font-size:10px;padding:3px 6px;border-radius:5px}.wa{background:#174c3d;color:#69e2b8}.ms{background:#263d70;color:#9fc2ff}.ig{background:#542b56;color:#f3a5e7}
+.chat-head{padding:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.chat-body{height:390px;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:12px;background:#0d1729}.bubble{max-width:75%;padding:10px 12px;border-radius:12px;background:#202d45;color:#e7edfa}.bubble.mine{align-self:flex-end;background:#5146a8}.bubble small{display:block;color:#b4bfd4;font-size:10px;margin-top:5px}.chat-compose{padding:12px;display:flex;gap:8px;border-top:1px solid var(--line)}.chat-compose input{flex:1;min-width:0}.detail-body{padding:15px}.detail-line{padding:11px 0;border-bottom:1px solid var(--line)}.detail-line:last-child{border:0}.detail-line small{display:block;color:var(--muted);margin-bottom:4px}
+.empty{padding:35px;text-align:center;color:var(--muted)}.bar-row{margin:14px 0}.bar-label{display:flex;justify-content:space-between;font-size:12px}.bar-track{height:9px;background:#27344b;border-radius:10px;margin-top:7px;overflow:hidden}.bar-track span{display:block;height:100%;background:linear-gradient(90deg,#7b6bff,#35b6d5)}
+.modal-backdrop{position:fixed;inset:0;background:#050914bb;display:none;align-items:center;justify-content:center;padding:20px;z-index:20}.modal-backdrop.show{display:flex}.modal{width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.modal h3{margin:0 0 15px}.modal label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}.modal .field{width:100%}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.toast{position:fixed;right:24px;bottom:24px;background:#1b2941;border:1px solid #405477;border-radius:9px;padding:12px 16px;display:none;z-index:30}.toast.show{display:block}
+@media(max-width:1100px){.inbox-layout{grid-template-columns:260px minmax(280px,1fr)}.inbox-layout .details-panel{display:none}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.sidebar{width:68px;padding:15px 8px}.brand{padding:0 6px 20px}.brand-copy,.nav-label,.nav button .nav-text,.nav .count,.profile-mini .profile-copy{display:none}.nav button{justify-content:center;padding:12px 5px}.sidebar-bottom{padding:14px 5px}.profile-mini{justify-content:center}.topbar{padding:0 15px}.content{padding:20px 14px}.page-head{display:block}.page-head .actions{margin-top:14px}.two-col{grid-template-columns:1fr}.inbox-layout{grid-template-columns:1fr}.inbox-panel.list-panel{max-height:260px}.inbox-panel.chat-panel{min-height:500px}.stats{gap:9px}.stat-value{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">S</div><div class="brand-copy"><strong>SocialDesk</strong><small>Unified Messaging</small></div></div>
+  <div class="nav-label">WORKSPACE</div>
+  <nav class="nav">
+    <button class="active" data-view="dashboard"><span class="ico">▦</span><span class="nav-text">Dashboard</span></button>
+    <button data-view="inbox"><span class="ico">✉</span><span class="nav-text">All Conversations</span><span class="count" id="navUnread">8</span></button>
+    <button data-view="contacts"><span class="ico">♙</span><span class="nav-text">Contacts</span></button>
+    <button data-view="team"><span class="ico">♧</span><span class="nav-text">Team Members</span></button>
+    <button data-view="performance"><span class="ico">◫</span><span class="nav-text">Team Performance</span></button>
+    <button data-view="reports"><span class="ico">▤</span><span class="nav-text">Reports</span></button>
+  </nav>
+  <div class="nav-label">ACCOUNT</div>
+  <nav class="nav"><button data-view="profile"><span class="ico">⚙</span><span class="nav-text">My Profile</span></button></nav>
+  <div class="sidebar-bottom"><div class="profile-mini"><div class="avatar">MR</div><div class="profile-copy"><strong>Manager</strong><small>Manager account</small></div></div></div>
+</aside>
+<main class="main">
+<header class="topbar"><div><div class="crumb">Workspace / <strong id="crumbCurrent">Dashboard</strong></div></div><div class="top-right"><span class="manager-pill">MANAGER ACCESS</span><button class="icon-btn" title="Notifications" onclick="notify('You are all caught up!')">♧</button><div class="avatar">MR</div></div></header>
+<div class="content">
+<section class="view active" id="view-dashboard">
+  <div class="page-head"><div><h1>Manager Dashboard</h1><p>Monitor conversations, team activity and customer support.</p></div><div class="actions"><button class="btn" onclick="showView('reports')">View Reports</button><button class="btn primary" onclick="showView('inbox')">Open Inbox →</button></div></div>
+  <div class="grid stats">
+    <div class="card"><div class="stat-top"><span>Total Conversations</span><span>▤</span></div><div class="stat-value" id="statTotal">248</div><div class="trend">↑ 12% <span class="muted">vs last week</span></div></div>
+    <div class="card"><div class="stat-top"><span>Open Conversations</span><span>✉</span></div><div class="stat-value">36</div><div class="trend">↓ 8% <span class="muted">vs last week</span></div></div>
+    <div class="card"><div class="stat-top"><span>Pending Replies</span><span>◷</span></div><div class="stat-value">8</div><div class="trend"><span class="muted">Needs team attention</span></div></div>
+    <div class="card"><div class="stat-top"><span>Resolved Today</span><span>✓</span></div><div class="stat-value">42</div><div class="trend">↑ 18% <span class="muted">vs yesterday</span></div></div>
+  </div>
+  <div class="grid two-col">
+    <div class="card"><div class="row-between"><h3>Conversation Overview</h3><select class="field" style="min-width:120px" onchange="notify('Overview updated: '+this.value)"><option>This week</option><option>Today</option><option>This month</option></select></div>
+      <div class="bar-row"><div class="bar-label"><span>WhatsApp</span><strong>124</strong></div><div class="bar-track"><span style="width:78%"></span></div></div>
+      <div class="bar-row"><div class="bar-label"><span>Messenger</span><strong>76</strong></div><div class="bar-track"><span style="width:49%"></span></div></div>
+      <div class="bar-row"><div class="bar-label"><span>Instagram</span><strong>48</strong></div><div class="bar-track"><span style="width:31%"></span></div></div>
+      <div class="row-between muted" style="font-size:11px;margin-top:18px"><span>248 conversations total</span><span>Across 3 platforms</span></div>
+    </div>
+    <div class="card"><h3>Team Snapshot</h3>
+      <div class="row-between"><div class="person"><div class="avatar">SA</div><div><strong>Sarah Ahmed</strong><div class="muted" style="font-size:11px">Support Agent</div></div></div><strong>92%</strong></div><div class="progress"><span style="width:92%"></span></div>
+      <div class="row-between"><div class="person"><div class="avatar">RK</div><div><strong>Rahim Khan</strong><div class="muted" style="font-size:11px">Support Agent</div></div></div><strong>84%</strong></div><div class="progress"><span style="width:84%"></span></div>
+      <div class="row-between"><div class="person"><div class="avatar">NJ</div><div><strong>Nusrat Jahan</strong><div class="muted" style="font-size:11px">Support Agent</div></div></div><strong>78%</strong></div><div class="progress"><span style="width:78%"></span></div>
+      <button class="btn small" style="margin-top:12px" onclick="showView('performance')">See team performance →</button>
+    </div>
+    <div class="card"><h3>Recent Activity</h3><div class="activity">
+      <div class="activity-item"><span class="dot"></span><div><p><strong>Sarah Ahmed</strong> resolved a conversation</p><small>WhatsApp · 5 minutes ago</small></div></div>
+      <div class="activity-item"><span class="dot" style="background:var(--green)"></span><div><p><strong>Rahim Khan</strong> replied to a customer</p><small>Messenger · 18 minutes ago</small></div></div>
+      <div class="activity-item"><span class="dot" style="background:var(--orange)"></span><div><p>New conversation received</p><small>Instagram · 32 minutes ago</small></div></div>
+    </div></div>
+    <div class="card"><h3>Manager Quick Actions</h3><div style="display:grid;gap:10px">
+      <button class="btn" onclick="showView('inbox')">✉ &nbsp; Review all conversations</button>
+      <button class="btn" onclick="openModal('assignModal')">♧ &nbsp; Assign a conversation</button>
+      <button class="btn" onclick="showView('team')">＋ &nbsp; View team members</button>
+      <button class="btn" onclick="showView('reports')">▤ &nbsp; Generate a report</button>
+    </div></div>
+  </div>
+</section>
+
+<section class="view" id="view-inbox">
+  <div class="page-head"><div><h1>All Conversations</h1><p>View and reply to conversations from every connected channel.</p></div><div class="actions"><button class="btn" onclick="notify('Conversation list refreshed')">↻ Refresh</button></div></div>
+  <div class="toolbar"><input class="field" id="conversationSearch" placeholder="Search name or message..." oninput="filterConversations()"><select class="field" id="platformFilter" onchange="filterConversations()"><option value="all">All platforms</option><option>WhatsApp</option><option>Messenger</option><option>Instagram</option></select><select class="field" id="statusFilter" onchange="filterConversations()"><option value="all">All statuses</option><option value="Open">Open</option><option value="Pending">Pending</option><option value="Resolved">Resolved</option></select></div>
+  <div class="inbox-layout">
+    <div class="inbox-panel list-panel"><div class="inbox-head"><div class="row-between"><strong>Inbox</strong><span class="tag">All channels</span></div></div><div class="conversation-list" id="conversationList"></div></div>
+    <div class="inbox-panel chat-panel"><div class="chat-head"><div class="person"><div class="avatar" id="chatAvatar">FA</div><div><strong id="chatName">Fatima Akter</strong><div class="muted" id="chatChannel" style="font-size:11px">WhatsApp</div></div></div><button class="btn small" id="resolveBtn" onclick="toggleResolve()">Mark resolved</button></div>
+      <div class="chat-body" id="chatBody"></div><div class="chat-compose"><input class="field" id="replyInput" placeholder="Write a reply..." onkeydown="if(event.key==='Enter')sendReply()"><button class="btn primary" onclick="sendReply()">Send</button></div>
+    </div>
+    <div class="inbox-panel details-panel"><div class="inbox-head"><strong>Conversation details</strong></div><div class="detail-body"><div class="detail-line"><small>Customer</small><strong id="detailName">Fatima Akter</strong></div><div class="detail-line"><small>Channel</small><span id="detailChannel">WhatsApp</span></div><div class="detail-line"><small>Status</small><span id="detailStatus" class="tag green">Open</span></div><div class="detail-line"><small>Assigned to</small><select class="field" id="assignedSelect" style="width:100%" onchange="assignCurrent(this.value)"><option>Sarah Ahmed</option><option>Rahim Khan</option><option>Nusrat Jahan</option><option>Unassigned</option></select></div><button class="btn small" style="width:100%;margin-top:12px" onclick="notify('Customer profile opened in this panel')">View customer profile</button></div></div>
+  </div>
+</section>
+
+<section class="view" id="view-contacts">
+  <div class="page-head"><div><h1>Contacts</h1><p>Customer directory across WhatsApp, Messenger and Instagram.</p></div><div class="actions"><button class="btn primary" onclick="openModal('contactModal')">＋ Add Contact</button></div></div>
+  <div class="toolbar"><input class="field" id="contactSearch" placeholder="Search contacts..." oninput="filterContacts()"><select class="field" id="contactPlatform" onchange="filterContacts()"><option value="all">All platforms</option><option>WhatsApp</option><option>Messenger</option><option>Instagram</option></select></div>
+  <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Phone / Username</th><th>Platform</th><th>Conversations</th><th>Last contact</th><th>Action</th></tr></thead><tbody id="contactsBody"></tbody></table></div>
+</section>
+
+<section class="view" id="view-team">
+  <div class="page-head"><div><h1>Team Members</h1><p>Review your support team and manage conversation assignments.</p></div><div class="actions"><button class="btn primary" onclick="openModal('teamModal')">＋ Add Team Member</button></div></div>
+  <div class="grid stats">
+    <div class="card"><div class="stat-top">Total team members</div><div class="stat-value" id="teamCount">3</div><div class="muted">Support team</div></div>
+    <div class="card"><div class="stat-top">Online now</div><div class="stat-value">2</div><div class="trend">Available</div></div>
+    <div class="card"><div class="stat-top">Assigned conversations</div><div class="stat-value">36</div><div class="muted">Across the team</div></div>
+    <div class="card"><div class="stat-top">Average resolution</div><div class="stat-value">18m</div><div class="muted">This week</div></div>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th>Team member</th><th>Role</th><th>Availability</th><th>Assigned</th><th>Resolved today</th><th>Action</th></tr></thead><tbody id="teamBody"></tbody></table></div>
+</section>
+
+<section class="view" id="view-performance">
+  <div class="page-head"><div><h1>Team Performance</h1><p>Track workload and support quality for your team.</p></div><div class="actions"><select class="field" onchange="notify('Performance period: '+this.value)"><option>This week</option><option>Today</option><option>This month</option></select><button class="btn" onclick="exportTable('teamBody','team-performance.csv')">Export CSV</button></div></div>
+  <div class="grid stats"><div class="card"><div class="stat-top">Conversations handled</div><div class="stat-value">186</div><div class="trend">↑ 14% this week</div></div><div class="card"><div class="stat-top">Resolved</div><div class="stat-value">154</div><div class="trend">↑ 9% this week</div></div><div class="card"><div class="stat-top">Avg. first response</div><div class="stat-value">2m 40s</div><div class="muted">Team average</div></div><div class="card"><div class="stat-top">Customer satisfaction</div><div class="stat-value">94%</div><div class="trend">↑ 2% this week</div></div></div>
+  <div class="card"><h3>Agent performance</h3><div id="performanceBars"></div></div>
+</section>
+
+<section class="view" id="view-reports">
+  <div class="page-head"><div><h1>Reports</h1><p>Conversation volume, response time and team activity summaries.</p></div><div class="actions"><button class="btn primary" onclick="exportReport()">Export report CSV</button></div></div>
+  <div class="grid three-col">
+    <div class="card"><div class="stat-top">Incoming conversations</div><div class="stat-value">248</div><div class="muted">Selected reporting period</div></div>
+    <div class="card"><div class="stat-top">Resolved conversations</div><div class="stat-value">212</div><div class="muted">85.5% resolution rate</div></div>
+    <div class="card"><div class="stat-top">Average response time</div><div class="stat-value">3m 12s</div><div class="muted">All channels</div></div>
+  </div>
+  <div class="grid two-col" style="margin-top:16px"><div class="card"><h3>Channel distribution</h3><div class="bar-row"><div class="bar-label"><span>WhatsApp</span><b>50%</b></div><div class="bar-track"><span style="width:50%"></span></div></div><div class="bar-row"><div class="bar-label"><span>Messenger</span><b>31%</b></div><div class="bar-track"><span style="width:31%"></span></div></div><div class="bar-row"><div class="bar-label"><span>Instagram</span><b>19%</b></div><div class="bar-track"><span style="width:19%"></span></div></div></div><div class="card"><h3>Manager notes</h3><p class="muted">Use this report to identify busy channels, follow up on pending conversations and balance team workload.</p><button class="btn" onclick="notify('Report summary prepared')">Prepare summary</button></div></div>
+</section>
+
+<section class="view" id="view-profile">
+  <div class="page-head"><div><h1>My Profile</h1><p>View and update your manager profile information.</p></div></div>
+  <div class="card" style="max-width:650px"><div class="person" style="margin-bottom:20px"><div class="avatar" style="width:54px;height:54px">MR</div><div><strong>Manager</strong><div class="muted">Manager account · SocialDesk</div></div></div><label class="muted">Full name</label><input class="field" style="width:100%;margin:7px 0 14px" id="profileName" value="Manager"><label class="muted">Email address</label><input class="field" style="width:100%;margin:7px 0 14px" value="manager@example.com"><label class="muted">Role</label><input class="field" style="width:100%;margin:7px 0 14px" value="Manager" disabled><button class="btn primary" onclick="notify('Profile changes saved in this demo')">Save Profile</button><p class="muted" style="font-size:11px;margin-top:15px">Manager access does not include Admin settings, platform connections or security controls.</p></div>
+</section>
+</div>
+</main>
+</div>
+
+<div class="modal-backdrop" id="contactModal"><div class="modal"><h3>Add Contact</h3><label>Customer name</label><input class="field" id="newContactName" placeholder="Customer name"><label>Phone / Username</label><input class="field" id="newContactHandle" placeholder="Phone number or username"><label>Platform</label><select class="field" id="newContactPlatform"><option>WhatsApp</option><option>Messenger</option><option>Instagram</option></select><div class="modal-actions"><button class="btn" onclick="closeModal('contactModal')">Cancel</button><button class="btn primary" onclick="addContact()">Add Contact</button></div></div></div>
+<div class="modal-backdrop" id="teamModal"><div class="modal"><h3>Add Team Member</h3><label>Full name</label><input class="field" id="newTeamName" placeholder="Team member name"><label>Email</label><input class="field" id="newTeamEmail" placeholder="name@example.com"><label>Role</label><input class="field" value="Support Agent" disabled><div class="modal-actions"><button class="btn" onclick="closeModal('teamModal')">Cancel</button><button class="btn primary" onclick="addTeamMember()">Add Member</button></div></div></div>
+<div class="modal-backdrop" id="assignModal"><div class="modal"><h3>Assign a Conversation</h3><label>Customer</label><select class="field" id="assignCustomer"></select><label>Assign to</label><select class="field" id="assignAgent"><option>Sarah Ahmed</option><option>Rahim Khan</option><option>Nusrat Jahan</option></select><div class="modal-actions"><button class="btn" onclick="closeModal('assignModal')">Cancel</button><button class="btn primary" onclick="saveAssignment()">Assign</button></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const conversations=[
+{id:1,name:'Fatima Akter',platform:'WhatsApp',last:'I need help with my order.',status:'Open',agent:'Sarah Ahmed',unread:2,messages:[['them','Hello, I need help with my order.','10:21 AM'],['mine','Sure! Please share your order number.','10:23 AM'],['them','It is order #2048.','10:25 AM']]},
+{id:2,name:'Tanvir Hasan',platform:'Messenger',last:'Thank you for the information.',status:'Pending',agent:'Rahim Khan',unread:1,messages:[['them','Can you tell me the delivery time?','09:40 AM'],['mine','Delivery usually takes 2–3 days.','09:44 AM'],['them','Thank you for the information.','09:46 AM']]},
+{id:3,name:'Nusrat Jahan',platform:'Instagram',last:'Do you have this in blue?',status:'Open',agent:'Nusrat Jahan',unread:3,messages:[['them','Hi! Do you have this in blue?','Yesterday'],['mine','Yes, we do.','Yesterday']]},
+{id:4,name:'Sabbir Ahmed',platform:'WhatsApp',last:'Okay, I will wait.',status:'Resolved',agent:'Sarah Ahmed',unread:0,messages:[['them','When will my issue be fixed?','Yesterday'],['mine','It has been resolved now.','Yesterday'],['them','Okay, I will wait.','Yesterday']]},
+{id:5,name:'Maliha Islam',platform:'Messenger',last:'Can I speak to someone?',status:'Open',agent:'Unassigned',unread:1,messages:[['them','Can I speak to someone?','08:15 AM']]},
+{id:6,name:'Rafi Chowdhury',platform:'Instagram',last:'Thanks!',status:'Pending',agent:'Rahim Khan',unread:1,messages:[['them','I received the product.','08:02 AM'],['mine','Hope you like it!','08:05 AM'],['them','Thanks!','08:06 AM']]}
+];
+let selectedId=1;
+let contacts=[['Fatima Akter','8801712345678','WhatsApp','4','Today'],['Tanvir Hasan','@tanvir.hasan','Messenger','3','Today'],['Nusrat Jahan','@nusrat.j','Instagram','2','Yesterday'],['Sabbir Ahmed','8801812345678','WhatsApp','5','Yesterday'],['Maliha Islam','@maliha.islam','Messenger','1','Today']];
+let team=[['Sarah Ahmed','Support Agent','Online','14','8'],['Rahim Khan','Support Agent','Online','12','7'],['Nusrat Jahan','Support Agent','Away','10','5']];
+function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+name).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));document.getElementById('crumbCurrent').textContent=({dashboard:'Dashboard',inbox:'All Conversations',contacts:'Contacts',team:'Team Members',performance:'Team Performance',reports:'Reports',profile:'My Profile'})[name];if(name==='inbox')renderConversations();if(name==='contacts')renderContacts();if(name==='team'||name==='performance'){renderTeam();renderPerformance()}window.scrollTo(0,0)}
+document.querySelectorAll('.nav button[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+function notify(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),2400)}
+function openModal(id){if(id==='assignModal'){const s=document.getElementById('assignCustomer');s.innerHTML=conversations.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');}document.getElementById(id).classList.add('show')}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+function renderConversations(){const q=(document.getElementById('conversationSearch')?.value||'').toLowerCase(),p=document.getElementById('platformFilter')?.value||'all',s=document.getElementById('statusFilter')?.value||'all';const list=conversations.filter(c=>(c.name.toLowerCase().includes(q)||c.last.toLowerCase().includes(q))&&(p==='all'||c.platform===p)&&(s==='all'||c.status===s));document.getElementById('conversationList').innerHTML=list.length?list.map(c=>`<div class="conversation ${c.id===selectedId?'selected':''}" onclick="selectConversation(${c.id})"><div class="row-between"><strong>${c.name}</strong><span class="platform ${c.platform==='WhatsApp'?'wa':c.platform==='Messenger'?'ms':'ig'}">${c.platform}</span></div><p>${c.last}</p><div class="row-between" style="margin-top:8px"><span class="muted" style="font-size:10px">${c.agent}</span><span class="tag ${c.status==='Resolved'?'green':c.status==='Pending'?'orange':''}">${c.status}</span></div></div>`).join(''):'<div class="empty">No conversations found.</div>';if(conversations.some(c=>c.id===selectedId))renderChat()}
+function filterConversations(){renderConversations()}
+function selectConversation(id){selectedId=id;renderConversations()}
+function renderChat(){const c=conversations.find(x=>x.id===selectedId);if(!c)return;document.getElementById('chatAvatar').textContent=c.name.split(' ').map(x=>x[0]).join('').slice(0,2);document.getElementById('chatName').textContent=c.name;document.getElementById('chatChannel').textContent=c.platform;document.getElementById('detailName').textContent=c.name;document.getElementById('detailChannel').textContent=c.platform;document.getElementById('detailStatus').textContent=c.status;document.getElementById('detailStatus').className='tag '+(c.status==='Resolved'?'green':c.status==='Pending'?'orange':'');document.getElementById('assignedSelect').value=c.agent;document.getElementById('resolveBtn').textContent=c.status==='Resolved'?'Reopen':'Mark resolved';document.getElementById('chatBody').innerHTML=c.messages.map(m=>`<div class="bubble ${m[0]==='mine'?'mine':''}">${escapeHtml(m[1])}<small>${m[2]}</small></div>`).join('');const body=document.getElementById('chatBody');body.scrollTop=body.scrollHeight}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function sendReply(){const input=document.getElementById('replyInput'),value=input.value.trim();if(!value){notify('Write a message first');return}const c=conversations.find(x=>x.id===selectedId);c.messages.push(['mine',value,'Just now']);c.last='You: '+value;input.value='';renderChat();renderConversations();notify('Demo reply added to conversation')}
+function toggleResolve(){const c=conversations.find(x=>x.id===selectedId);c.status=c.status==='Resolved'?'Open':'Resolved';renderChat();renderConversations();notify('Conversation status updated')}
+function assignCurrent(agent){const c=conversations.find(x=>x.id===selectedId);c.agent=agent;renderConversations();notify('Conversation assigned to '+agent)}
+function saveAssignment(){const id=Number(document.getElementById('assignCustomer').value),agent=document.getElementById('assignAgent').value;const c=conversations.find(x=>x.id===id);c.agent=agent;closeModal('assignModal');notify(c.name+' assigned to '+agent);renderConversations()}
+function renderContacts(){const q=(document.getElementById('contactSearch')?.value||'').toLowerCase(),p=document.getElementById('contactPlatform')?.value||'all';document.getElementById('contactsBody').innerHTML=contacts.filter(c=>(c[0].toLowerCase().includes(q)||c[1].toLowerCase().includes(q))&&(p==='all'||c[2]===p)).map(c=>`<tr><td><strong>${escapeHtml(c[0])}</strong></td><td>${escapeHtml(c[1])}</td><td><span class="platform ${c[2]==='WhatsApp'?'wa':c[2]==='Messenger'?'ms':'ig'}">${c[2]}</span></td><td>${c[3]}</td><td>${c[4]}</td><td><button class="btn small" onclick="openContactChat('${escapeHtml(c[0])}')">Open chat</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No contacts found.</td></tr>'}
+function filterContacts(){renderContacts()}
+function openContactChat(name){const c=conversations.find(x=>x.name===name);if(c){selectedId=c.id;showView('inbox')}else notify('No conversation is available for this contact yet')}
+function addContact(){const n=document.getElementById('newContactName').value.trim(),h=document.getElementById('newContactHandle').value.trim(),p=document.getElementById('newContactPlatform').value;if(!n||!h){notify('Please fill in name and phone/username');return}contacts.unshift([n,h,p,'0','Just added']);renderContacts();closeModal('contactModal');document.getElementById('newContactName').value='';document.getElementById('newContactHandle').value='';notify('Contact added in this demo')}
+function renderTeam(){document.getElementById('teamCount').textContent=team.length;document.getElementById('teamBody').innerHTML=team.map((m,i)=>`<tr><td><div class="person"><div class="avatar">${m[0].split(' ').map(x=>x[0]).join('')}</div><strong>${escapeHtml(m[0])}</strong></div></td><td>${m[1]}</td><td><span class="tag ${m[2]==='Online'?'green':'orange'}">${m[2]}</span></td><td>${m[3]}</td><td>${m[4]}</td><td><button class="btn small" onclick="viewAgent(${i})">View</button></td></tr>`).join('')}
+function viewAgent(i){const m=team[i];notify(m[0]+' · '+m[3]+' assigned · '+m[4]+' resolved today')}
+function addTeamMember(){const n=document.getElementById('newTeamName').value.trim(),e=document.getElementById('newTeamEmail').value.trim();if(!n||!e){notify('Please enter name and email');return}team.push([n,'Support Agent','Offline','0','0']);renderTeam();closeModal('teamModal');document.getElementById('newTeamName').value='';document.getElementById('newTeamEmail').value='';notify('Team member added to demo list')}
+function renderPerformance(){document.getElementById('performanceBars').innerHTML=team.map(m=>`<div class="bar-row"><div class="bar-label"><span>${escapeHtml(m[0])}</span><strong>${m[4]} resolved</strong></div><div class="bar-track"><span style="width:${Math.min(100,Number(m[4])*10+10)}%"></span></div></div>`).join('')}
+function exportTable(bodyId,filename){const rows=[...document.querySelectorAll('#'+bodyId+' tr')].map(tr=>[...tr.children].map(td=>'"'+td.innerText.replace(/"/g,'""')+'"').join(','));downloadCsv(filename,rows.join('\n'))}
+function exportReport(){downloadCsv('manager-report.csv','Metric,Value\nTotal conversations,248\nResolved conversations,212\nResolution rate,85.5%\nAverage response time,3m 12s\nWhatsApp,124\nMessenger,76\nInstagram,48')}
+function downloadCsv(name,data){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);notify('CSV export prepared')}
+renderConversations();renderContacts();renderTeam();renderPerformance();
+</script>
+</body>
+</html>

@@ -154,6 +154,7 @@ def send_whatsapp_api(request):
             Message.objects.create(
                 conversation=conversation,
                 message_type='outgoing',
+                content_type='text' if message else 'template',
                 content=message if message else '[WhatsApp template: hello_world]',
                 external_message_id=message_id,
                 status='sent'
@@ -212,6 +213,18 @@ def whatsapp_webhook_verify(request):
                 for msg in messages:
 
                     message_type = msg.get('type')
+
+                    media_id = None
+                    mime_type = None
+                    caption = None
+
+                    if message_type in ['image', 'audio', 'video', 'document']:
+                        media_data = msg.get(message_type, {})
+
+                        media_id = media_data.get('id')
+                        mime_type = media_data.get('mime_type')
+                        caption = media_data.get('caption')
+
 
                     if message_type == 'text':
                         content = msg.get('text', {}).get('body', '')
@@ -274,8 +287,12 @@ def whatsapp_webhook_verify(request):
                         defaults={
                             'conversation': conversation,
                             'message_type': 'incoming',
+                            'content_type': message_type,
                             'content': content,
-                            'status': 'received'
+                            'status': 'received',
+                            'media_id': media_id,
+                            'mime_type': mime_type,
+                            'caption': caption,
                         }
                     )
 

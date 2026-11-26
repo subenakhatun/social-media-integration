@@ -67,6 +67,24 @@ class Message(models.Model):
         max_length=20,
         default='text'
     )
+    media_id = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True
+    )
+
+    mime_type = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True
+    )
+
+    caption = models.TextField(
+        blank=True,
+        null=True
+    )
+
+
     content = models.TextField()
 
     external_message_id = models.CharField(
