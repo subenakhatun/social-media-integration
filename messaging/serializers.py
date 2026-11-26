@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
+
 from .models import (
     Platform,
     Customer,
@@ -38,6 +39,16 @@ class ConversationSerializer(serializers.ModelSerializer):
         source='platform.name',
         read_only=True
     )
+    assigned_to = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(),
+        required=False,
+        allow_null=True
+    )
+
+    assigned_to_name = serializers.CharField(
+        source='assigned_to.username',
+        read_only=True
+    )
 
     messages = MessageSerializer(
         many=True,
@@ -52,10 +63,13 @@ class ConversationSerializer(serializers.ModelSerializer):
             'customer_name',
             'platform',
             'platform_name',
+            'assigned_to',
+            'assigned_to_name',
             'status',
             'created_at',
             'updated_at',
             'messages',
+            
         ]
 
 
@@ -73,7 +87,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
         write_only=True,
         required=False
     )
-
+    availability = serializers.CharField(read_only=True)
     role = serializers.ChoiceField(
         choices=[
             ('staff', 'Staff'),
@@ -89,6 +103,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'username',
             'email',
             'password',
+            'availability',
             'role',
             'created_at',
         ]

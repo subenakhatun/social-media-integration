@@ -197,6 +197,72 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
 </div>
 
 
+<div class="modal-backdrop" id="editTeamModal">
+    <div class="modal">
+        <h3>Edit Team Member</h3>
+
+        <input type="hidden" id="editTeamId">
+
+        <label>Username</label>
+        <input
+            class="field"
+            id="editTeamUsername"
+            placeholder="Enter username"
+        >
+
+        <label>New Password</label>
+        <input
+            class="field"
+            id="editTeamPassword"
+            type="password"
+            placeholder="Leave blank to keep current password"
+        >
+
+        <div class="modal-actions">
+            <button class="btn" onclick="closeModal('editTeamModal')">
+                Cancel
+            </button>
+
+            <button class="btn primary" onclick="updateTeamMember()">
+                Save Changes
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="editTeamModal">
+    <div class="modal">
+        <h3>Edit Team Member</h3>
+
+        <input type="hidden" id="editTeamId">
+
+        <label>Username</label>
+        <input
+            class="field"
+            id="editTeamUsername"
+            placeholder="Enter username"
+        >
+
+        <label>New Password</label>
+        <input
+            class="field"
+            id="editTeamPassword"
+            type="password"
+            placeholder="Leave blank to keep current password"
+        >
+
+        <div class="modal-actions">
+            <button class="btn" onclick="closeModal('editTeamModal')">
+                Cancel
+            </button>
+
+            <button class="btn primary" onclick="updateTeamMember()">
+                Save Changes
+            </button>
+        </div>
+    </div>
+</div>
+
 <div class="modal-backdrop" id="assignModal"><div class="modal"><h3>Assign a Conversation</h3><label>Customer</label><select class="field" id="assignCustomer"></select><label>Assign to</label><select class="field" id="assignAgent"><option>Sarah Ahmed</option><option>Rahim Khan</option><option>Nusrat Jahan</option></select><div class="modal-actions"><button class="btn" onclick="closeModal('assignModal')">Cancel</button><button class="btn primary" onclick="saveAssignment()">Assign</button></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -247,7 +313,7 @@ async function renderTeam() {
         team = members.map(member => [
             member.username,
             member.role,
-            'Offline',
+            member.availability,
             '—',
             '—'
         ]);
@@ -270,12 +336,19 @@ async function renderTeam() {
                             ${escapeHtml(member.role)}
                         </span>
                     </td>
-                    <td>—</td>
+                    <td>
+                        <span class="tag ${
+                            member.availability === 'online' ? 'green' :
+                            member.availability === 'away' ? 'orange' : ''
+                        }">
+                            ${escapeHtml(member.availability)}
+                        </span>
+                    </td>
                     <td>—</td>
                     <td>—</td>
                     <td>
-                        <button class="btn small" onclick="viewAgent(${index})">
-                            View
+                        <button class="btn small" onclick="editTeamMember(${member.id})">
+                            Edit
                         </button>
                     </td>
                 </tr>
@@ -298,6 +371,79 @@ function viewAgent(index) {
         notify(member[0] + ' · Role: ' + member[1]);
     }
 }
+
+
+async function editTeamMember(id) {
+    try {
+        const response = await fetch(`/api/team-members/${id}/`, {
+            credentials: 'same-origin'
+        });
+
+        if (!response.ok) {
+            throw new Error('Unable to load staff details');
+        }
+
+        const member = await response.json();
+
+        document.getElementById('editTeamId').value = member.id;
+        document.getElementById('editTeamUsername').value = member.username;
+        document.getElementById('editTeamPassword').value = '';
+
+        openModal('editTeamModal');
+
+    } catch (error) {
+        notify(error.message);
+    }
+}
+
+
+async function updateTeamMember() {
+    const id = document.getElementById('editTeamId').value;
+    const username = document.getElementById('editTeamUsername').value.trim();
+    const password = document.getElementById('editTeamPassword').value;
+
+    if (!username) {
+        notify('Username is required');
+        return;
+    }
+
+    const payload = { username: username };
+
+    if (password.trim()) {
+        payload.password = password;
+    }
+
+    try {
+        const csrfToken = document.querySelector(
+            '#csrf-form input[name="csrfmiddlewaretoken"]'
+        ).value;
+
+        const response = await fetch(`/api/team-members/${id}/`, {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(JSON.stringify(data));
+        }
+
+        closeModal('editTeamModal');
+        notify('Staff updated successfully!');
+
+        await renderTeam();
+
+    } catch (error) {
+        notify(error.message);
+    }
+}
+
 
 async function addTeamMember() {
     const username = document.getElementById('newTeamName').value.trim();

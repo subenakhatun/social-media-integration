@@ -4,12 +4,15 @@ from rest_framework.filters import SearchFilter, OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from .pagination import ConversationPagination
 from .models import UserProfile
+from rest_framework.views import APIView
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
+
 from rest_framework.response import Response
+from rest_framework.decorators import action
 from rest_framework import status
 from .whatsapp_service import send_whatsapp_message
-from .permissions import IsAdmin, IsAuthenticatedStaff,CanManageTeam
+from .permissions import IsAdmin, IsAuthenticatedStaff,CanManageTeam,IsAdminOrManager
 from django.contrib.auth.models import User
 from .serializers import UserProfileSerializer
 from rest_framework.exceptions import ValidationError
@@ -56,7 +59,13 @@ class ConversationViewSet(viewsets.ModelViewSet):
     serializer_class = ConversationSerializer
 
     permission_classes = [IsAuthenticatedStaff]
-    http_method_names = ['get', 'head', 'options']
+    http_method_names = ['get', 'patch', 'head', 'options']
+
+    def get_permissions(self):
+        if self.request.method == 'PATCH':
+            return [IsAdminOrManager()]
+
+        return super().get_permissions()
 
     pagination_class = ConversationPagination
     filter_backends = [SearchFilter, DjangoFilterBackend, OrderingFilter]
@@ -434,3 +443,32 @@ class TeamMemberViewSet(viewsets.ModelViewSet):
         'options'
     ]
 
+
+class MyAvailabilityView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request):
+        profile = request.user.profile
+
+        if profile.role != 'staff':
+            return Response(
+                {"error": "Only staff can update their availability."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        availability = request.data.get('availability')
+
+        if availability not in ['online', 'offline', 'away']:
+            return Response(
+                {"error": "Invalid availability status."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        profile.availability = availability
+        profile.save(update_fields=['availability'])
+
+        return Response({
+            "message": "Availability updated successfully.",
+            "availability": profile.availability
+        })

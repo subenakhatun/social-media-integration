@@ -50,7 +50,24 @@
 </aside>
 
 
-<main class="main"><header class="topbar"><div class="crumb">Workspace / <strong id="crumbCurrent">My Dashboard</strong></div><div class="top-right"><span class="staff-pill">SUPPORT AGENT</span><button class="icon-btn" onclick="notify('You are all caught up!')" title="Notifications">♧</button><div class="avatar">SA</div></div></header>
+<main class="main">
+    <header class="topbar">
+        <div class="crumb">Workspace / <strong id="crumbCurrent">My Dashboard</strong>
+        </div>
+        
+        <div class="top-right"><span class="staff-pill">SUPPORT AGENT</span><button class="icon-btn" onclick="notify('You are all caught up!')" title="Notifications">♧</button>
+            <select id="availabilitySelect"
+                class="field"
+                style="min-width:120px;padding:8px 10px;">
+                <option value="online">🟢 Online</option>
+                <option value="away">🟠 Away</option>
+                <option value="offline">⚫ Offline</option>
+            </select>
+
+            <span class="staff-pill">SUPPORT AGENT</span>
+        </div>
+    </header>
+
 <div class="content">
 <section class="view active" id="view-dashboard"><div class="page-head"><div><h1>Good evening, Sarah 👋</h1><p>Here is your support activity and the conversations that need attention.</p></div><div class="actions"><button class="btn primary" onclick="showView('inbox')">Open All Conversations →</button></div></div>
 <div class="grid stats"><div class="card"><div class="stat-top">My Open Conversations<span>✉</span></div><div class="stat-value">14</div><div class="trend">Assigned to you</div></div><div class="card"><div class="stat-top">Pending Replies<span>◷</span></div><div class="stat-value">4</div><div class="muted">Please follow up</div></div><div class="card"><div class="stat-top">Resolved Today<span>✓</span></div><div class="stat-value">8</div><div class="trend">↑ 2 from yesterday</div></div><div class="card"><div class="stat-top">Avg. Response Time<span>◴</span></div><div class="stat-value">2m 40s</div><div class="trend">Within team target</div></div></div>
@@ -69,6 +86,11 @@
 <section class="view" id="view-profile"><div class="page-head"><div><h1>My Profile</h1><p>Manage your personal profile information.</p></div></div><div class="card" style="max-width:650px"><div class="person" style="margin-bottom:20px"><div class="avatar" style="width:54px;height:54px">SA</div><div><strong>Sarah Ahmed</strong><div class="muted">Support Agent · SocialDesk</div></div></div><label class="muted">Full name</label><input class="field" id="profileName" style="width:100%;margin:7px 0 14px" value="Sarah Ahmed"><label class="muted">Email address</label><input class="field" id="profileEmail" style="width:100%;margin:7px 0 14px" value="sarah@example.com"><label class="muted">Role</label><input class="field" style="width:100%;margin:7px 0 14px" value="Support Agent" disabled><button class="btn primary" onclick="saveProfile()">Save Profile</button><p class="muted" style="font-size:11px;margin-top:15px">Your account role and access permissions can only be changed by an Admin.</p></div></section>
 </div></main></div>
 <div class="toast" id="toast"></div>
+
+<form id="csrf-form" style="display:none;">
+    {% csrf_token %}
+</form>
+
 <script>
 const conversations=[
 {id:1,name:'Fatima Akter',handle:'8801712345678',platform:'WhatsApp',last:'I need help with my order.',status:'Open',agent:'Sarah Ahmed',messages:[['them','Hello, I need help with my order.','10:21 AM'],['mine','Sure! Please share your order number.','10:23 AM'],['them','It is order #2048.','10:25 AM']]},
@@ -94,5 +116,67 @@ function renderPriority(){let rows=conversations.filter(c=>c.status!=='Resolved'
 function renderActivity(){let base=[['Replied to customer','Fatima Akter','WhatsApp','12 min ago','Sent'],['Resolved conversation','Sabbir Ahmed','WhatsApp','1 hour ago','Resolved'],['Replied to customer','Tanvir Hasan','Messenger','2 hours ago','Sent'],...activityRows];document.getElementById('activityBody').innerHTML=base.map(r=>`<tr>${r.map((v,i)=>`<td>${i===4?`<span class="tag ${v==='Resolved'||v==='Sent'?'green':'orange'}">${esc(v)}</span>`:esc(v)}</td>`).join('')}</tr>`).join('')}
 function saveProfile(){let n=document.getElementById('profileName').value.trim();if(!n){notify('Name cannot be empty');return}document.querySelector('.profile-mini strong').textContent=n;notify('Profile updated in demo')}
 function exportActivity(){let rows=[['Activity','Customer','Channel','Time','Result'],...activityRows];let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.href=u;a.download='my-activity.csv';a.click();URL.revokeObjectURL(u);notify('Activity CSV exported')}
+// Load and update staff availability
+async function loadMyAvailability() {
+    try {
+        const response = await fetch('/api/team-members/', {
+            credentials: 'same-origin'
+        });
+
+        if (!response.ok) throw new Error('Unable to load availability');
+
+        const members = await response.json();
+
+        const currentUsername = "{{ request.user.username|escapejs }}";
+
+        const me = members.find(member => member.username === currentUsername);
+
+        if (me) {
+            document.getElementById('availabilitySelect').value =
+                me.availability;
+        }
+
+    } catch (error) {
+        notify(error.message);
+    }
+}
+
+async function updateMyAvailability() {
+    const availability =
+        document.getElementById('availabilitySelect').value;
+
+    try {
+        const response = await fetch('/api/my-availability/', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector(
+                    '[name=csrfmiddlewaretoken]'
+                )?.value || ''
+            },
+            body: JSON.stringify({
+                availability: availability
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || data.detail || 'Update failed');
+        }
+
+        notify('Availability updated: ' + data.availability);
+
+    } catch (error) {
+        notify(error.message);
+    }
+}
+
+document.getElementById('availabilitySelect')
+    .addEventListener('change', updateMyAvailability);
+
+loadMyAvailability();
+
 renderConversations();renderContacts();renderPriority();renderActivity();
 </script></body></html>

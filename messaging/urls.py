@@ -13,6 +13,7 @@ from .views import (
     login_view,
     dashboard_view,
     logout_view,
+    MyAvailabilityView,
     
 )
 
@@ -35,5 +36,9 @@ urlpatterns = [
     # WhatsApp
     path('send-whatsapp/', send_whatsapp_api, name='send_whatsapp'),
     path('webhook/whatsapp/', whatsapp_webhook_verify, name='whatsapp_webhook'),
-
+    path(
+        'my-availability/',
+        MyAvailabilityView.as_view(),
+        name='my-availability'
+    ),
 ] + router.urls

@@ -19,7 +19,7 @@ def get_user_role(user):
 class IsAdmin(BasePermission):
 
     def has_permission(self, request, view):
-        return get_user_role(request.user) == 'admin'
+        return (request.user) == 'admin'
 
 
 class IsAdminOrManager(BasePermission):
@@ -54,3 +54,4 @@ class CanManageSettings(BasePermission):
 
     def has_permission(self, request, view):
         return get_user_role(request.user) == 'admin'
+get_user_role

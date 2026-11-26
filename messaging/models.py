@@ -25,6 +25,7 @@ class Customer(models.Model):
         return self.name
 
 
+
 class Conversation(models.Model):
 
     STATUS_CHOICES = [
@@ -32,11 +33,31 @@ class Conversation(models.Model):
         ('closed', 'Closed'),
     ]
 
-    customer = models.ForeignKey(Customer,on_delete=models.CASCADE,related_name='conversations')
+    customer = models.ForeignKey(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name='conversations'
+    )
 
-    platform = models.ForeignKey(Platform,on_delete=models.CASCADE,related_name='conversations')
+    platform = models.ForeignKey(
+        Platform,
+        on_delete=models.CASCADE,
+        related_name='conversations'
+    )
 
-    status = models.CharField(max_length=20,choices=STATUS_CHOICES,default='open')
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='assigned_conversations'
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='open'
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -44,6 +65,7 @@ class Conversation(models.Model):
     def __str__(self):
         return f"{self.customer.name} - {self.platform.name}"
 
+    
 
 class Message(models.Model):
 
@@ -105,12 +127,19 @@ class Message(models.Model):
 
 # For User Profile 
 
+
 class UserProfile(models.Model):
 
     ROLE_CHOICES = [
         ('admin', 'Admin'),
         ('manager', 'Manager'),
         ('staff', 'Staff'),
+    ]
+
+    AVAILABILITY_CHOICES = [
+        ('online', 'Online'),
+        ('offline', 'Offline'),
+        ('away', 'Away'),
     ]
 
     user = models.OneToOneField(
@@ -123,6 +152,12 @@ class UserProfile(models.Model):
         max_length=20,
         choices=ROLE_CHOICES,
         default='staff'
+    )
+
+    availability = models.CharField(
+        max_length=20,
+        choices=AVAILABILITY_CHOICES,
+        default='offline'
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
