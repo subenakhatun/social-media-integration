@@ -80,6 +80,34 @@ class Conversation(models.Model):
 
     
 
+class CustomerRating(models.Model):
+
+    conversation = models.OneToOneField(
+        Conversation,
+        on_delete=models.CASCADE,
+        related_name='rating'
+    )
+
+    customer = models.ForeignKey(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name='ratings'
+    )
+
+    rating = models.PositiveSmallIntegerField()
+
+    feedback = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.customer.name} - {self.rating}/5"
+
+
+
 class Message(models.Model):
 
     MESSAGE_TYPE_CHOICES = [

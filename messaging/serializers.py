@@ -6,7 +6,8 @@ from .models import (
     Customer,
     Conversation,
     Message,
-    UserProfile
+    UserProfile,
+    CustomerRating
 )
 
 
@@ -175,3 +176,18 @@ class UserProfileSerializer(serializers.ModelSerializer):
         instance.save()
 
         return instance
+
+
+class CustomerRatingSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = CustomerRating
+        fields = [
+            'id',
+            'conversation',
+            'customer',
+            'rating',
+            'feedback',
+            'created_at'
+        ]
+        read_only_fields = ['id', 'created_at']

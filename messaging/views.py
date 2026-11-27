@@ -28,12 +28,19 @@ from django.conf import settings
 
 # Create your views here.
 from rest_framework import viewsets
-from .models import Platform, Customer, Conversation, Message
+from .models import (
+    Platform,
+    Customer,
+    Conversation,
+    Message,
+    CustomerRating
+)
 from .serializers import (
     PlatformSerializer,
     CustomerSerializer,
     ConversationSerializer,
-    MessageSerializer
+    MessageSerializer,
+    CustomerRatingSerializer
 )
 
 
@@ -109,6 +116,33 @@ class ConversationViewSet(viewsets.ModelViewSet):
                 'updated_at'
             ])
 
+            # Send customer rating request
+            customer_phone = conversation.customer.phone
+
+            rating_message = (
+                "Thank you for contacting us!\n"
+                "Please rate your experience from 1 to 5.\n"
+                "1 = Poor\n"
+                "2 = Fair\n"
+                "3 = Good\n"
+                "4 = Very Good\n"
+                "5 = Excellent"
+            )
+
+            try:
+                recipient = str(customer_phone).strip().replace(" ", "").replace("-", "")
+
+                if recipient.startswith("+"):
+                    recipient = recipient[1:]
+
+                if recipient.startswith("0"):
+                    recipient = "880" + recipient[1:]
+
+                send_whatsapp_message(recipient, rating_message)
+
+            except Exception as e:
+                print("Rating request sending failed:", str(e), flush=True)
+
             serializer = self.get_serializer(conversation)
             return Response(serializer.data)
 
@@ -170,6 +204,15 @@ class MessageViewSet(viewsets.ModelViewSet):
         return queryset
 
 
+class CustomerRatingViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = CustomerRating.objects.select_related(
+        'customer',
+        'conversation'
+    ).all()
+
+    serializer_class = CustomerRatingSerializer
+    permission_classes = [IsAuthenticatedStaff]
+    pagination_class = None
 
 
 
@@ -330,6 +373,37 @@ def whatsapp_webhook_verify(request):
 
                     else:
                         content = f'[{message_type} received]'
+
+
+
+                    # Check customer rating reply
+                    if message_type == 'text':
+                        rating_text = content.strip()
+
+                        if rating_text in ['1', '2', '3', '4', '5']:
+                            rating_conversation = Conversation.objects.filter(
+                                customer__phone=msg.get('from'),
+                                platform__name='WhatsApp',
+                                status='closed',
+                                rating__isnull=True
+                            ).order_by('-resolved_at').first()
+
+                            if rating_conversation:
+                                CustomerRating.objects.create(
+                                    conversation=rating_conversation,
+                                    customer=rating_conversation.customer,
+                                    rating=int(rating_text)
+                                )
+
+                                print(
+                                    'Customer rating saved:',
+                                    rating_text,
+                                    flush=True
+                                )
+
+                                continue
+
+                    
 
 
                     phone = msg.get('from')

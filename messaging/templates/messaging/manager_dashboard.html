@@ -74,12 +74,35 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
 <div class="content">
 <section class="view active" id="view-dashboard">
   <div class="page-head"><div><h1>Manager Dashboard</h1><p>Monitor conversations, team activity and customer support.</p></div><div class="actions"><button class="btn" onclick="showView('reports')">View Reports</button><button class="btn primary" onclick="showView('inbox')">Open Inbox →</button></div></div>
-  <div class="grid stats">
-    <div class="card"><div class="stat-top"><span>Total Conversations</span><span>▤</span></div><div class="stat-value" id="statTotal">248</div><div class="trend">↑ 12% <span class="muted">vs last week</span></div></div>
-    <div class="card"><div class="stat-top"><span>Open Conversations</span><span>✉</span></div><div class="stat-value">36</div><div class="trend">↓ 8% <span class="muted">vs last week</span></div></div>
-    <div class="card"><div class="stat-top"><span>Pending Replies</span><span>◷</span></div><div class="stat-value">8</div><div class="trend"><span class="muted">Needs team attention</span></div></div>
-    <div class="card"><div class="stat-top"><span>Resolved Today</span><span>✓</span></div><div class="stat-value">42</div><div class="trend">↑ 18% <span class="muted">vs yesterday</span></div></div>
-  </div>
+  
+    <div class="grid stats">
+        <div class="card">
+            <div class="stat-top">Conversations handled</div>
+            <div class="stat-value" id="performanceHandledCount">0</div>
+            <div class="muted">Selected period</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-top">Resolved</div>
+            <div class="stat-value" id="performanceResolvedCount">0</div>
+            <div class="muted">Selected period</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-top">Avg. first response</div>
+            <div class="stat-value" id="performanceAvgResponseTime">—</div>
+            <div class="muted">Team average</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-top">Customer satisfaction</div>
+            <div class="stat-value" id="performanceSatisfactionRate">N/A</div>
+            <div class="muted">No ratings yet</div>
+        </div>
+    </div>
+
+
+
   <div class="grid two-col">
     <div class="card"><div class="row-between"><h3>Conversation Overview</h3><select class="field" style="min-width:120px" onchange="notify('Overview updated: '+this.value)"><option>This week</option><option>Today</option><option>This month</option></select></div>
       <div class="bar-row"><div class="bar-label"><span>WhatsApp</span><strong>124</strong></div><div class="bar-track"><span style="width:78%"></span></div></div>
@@ -136,11 +159,57 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
   <div class="table-wrap"><table><thead><tr><th>Team member</th><th>Role</th><th>Availability</th><th>Assigned</th><th>Resolved today</th><th>Action</th></tr></thead><tbody id="teamBody"></tbody></table></div>
 </section>
 
+
 <section class="view" id="view-performance">
-  <div class="page-head"><div><h1>Team Performance</h1><p>Track workload and support quality for your team.</p></div><div class="actions"><select class="field" onchange="notify('Performance period: '+this.value)"><option>This week</option><option>Today</option><option>This month</option></select><button class="btn" onclick="exportTable('teamBody','team-performance.csv')">Export CSV</button></div></div>
-  <div class="grid stats"><div class="card"><div class="stat-top">Conversations handled</div><div class="stat-value">186</div><div class="trend">↑ 14% this week</div></div><div class="card"><div class="stat-top">Resolved</div><div class="stat-value">154</div><div class="trend">↑ 9% this week</div></div><div class="card"><div class="stat-top">Avg. first response</div><div class="stat-value">2m 40s</div><div class="muted">Team average</div></div><div class="card"><div class="stat-top">Customer satisfaction</div><div class="stat-value">94%</div><div class="trend">↑ 2% this week</div></div></div>
-  <div class="card"><h3>Agent performance</h3><div id="performanceBars"></div></div>
+    <div class="page-head">
+        <div>
+            <h1>Team Performance</h1>
+            <p>Track workload and support quality for your team.</p>
+        </div>
+        <div class="actions">
+            <select class="field" onchange="notify('Performance period: '+this.value)">
+                <option>This week</option>
+                <option>Today</option>
+                <option>This month</option>
+            </select>
+            <button class="btn" onclick="exportTable('teamBody','team-performance.csv')">
+                Export CSV
+            </button>
+        </div>
+    </div>
+
+    <div class="grid stats">
+        <div class="card">
+            <div class="stat-top">Conversations handled</div>
+            <div class="stat-value" id="handledCount">0</div>
+            <div class="muted">Selected period</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-top">Resolved</div>
+            <div class="stat-value" id="resolvedCount">0</div>
+            <div class="muted">Selected period</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-top">Avg. first response</div>
+            <div class="stat-value" id="avgResponseTime">—</div>
+            <div class="muted">Team average</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-top">Customer satisfaction</div>
+            <div class="stat-value" id="satisfactionRate">N/A</div>
+            <div class="muted">No ratings yet</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Agent performance</h3>
+        <div id="performanceBars"></div>
+    </div>
 </section>
+
 
 <section class="view" id="view-reports">
   <div class="page-head"><div><h1>Reports</h1><p>Conversation volume, response time and team activity summaries.</p></div><div class="actions"><button class="btn primary" onclick="exportReport()">Export report CSV</button></div></div>
@@ -415,7 +484,45 @@ async function sendReply() {
         notify(error.message);
     }
 }
-function toggleResolve(){const c=conversations.find(x=>x.id===selectedId);c.status=c.status==='Resolved'?'Open':'Resolved';renderChat();renderConversations();notify('Conversation status updated')}
+
+async function toggleResolve() {
+    const c = conversations.find(x => x.id === selectedId);
+
+    if (!c) return;
+
+    const newStatus = c.status === 'Resolved' ? 'open' : 'closed';
+
+    try {
+        const response = await fetch(`/api/conversations/${c.id}/`, {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector(
+                    '#csrf-form input[name=csrfmiddlewaretoken]'
+                ).value
+            },
+            body: JSON.stringify({
+                status: newStatus
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(JSON.stringify(data));
+        }
+
+        notify('Conversation status updated');
+
+        await loadManagerConversations();
+
+    } catch (error) {
+        console.error('Status update error:', error);
+        notify(error.message);
+    }
+}
+
 function assignCurrent(agent){const c=conversations.find(x=>x.id===selectedId);c.agent=agent;renderConversations();notify('Conversation assigned to '+agent)}
 function saveAssignment(){const id=Number(document.getElementById('assignCustomer').value),agent=document.getElementById('assignAgent').value;const c=conversations.find(x=>x.id===id);c.agent=agent;closeModal('assignModal');notify(c.name+' assigned to '+agent);renderConversations()}
 function renderContacts() {
@@ -488,7 +595,7 @@ function addContact(){const n=document.getElementById('newContactName').value.tr
 
 async function renderTeam() {
     try {
-        const [membersResponse, conversationsResponse] = await Promise.all([
+       const [membersResponse, conversationsResponse, ratingsResponse] = await Promise.all([
             fetch('/api/team-members/', {
                 method: 'GET',
                 credentials: 'same-origin'
@@ -496,19 +603,118 @@ async function renderTeam() {
             fetch('/api/conversations/', {
                 method: 'GET',
                 credentials: 'same-origin'
+            }),
+            fetch('/api/customer-ratings/', {
+                method: 'GET',
+                credentials: 'same-origin'
             })
         ]);
 
-        if (!membersResponse.ok || !conversationsResponse.ok) {
+        if (!membersResponse.ok || !conversationsResponse.ok || !ratingsResponse.ok) {
             throw new Error('Unable to load team data');
         }
 
         const members = await membersResponse.json();
         const conversationsData = await conversationsResponse.json();
+        const ratingsData = await ratingsResponse.json();
 
+        const ratings = Array.isArray(ratingsData)
+            ? ratingsData
+            : (ratingsData.results || []);
+
+        const satisfactionRate = ratings.length
+            ? Math.round(
+                ratings.reduce((total, item) => total + Number(item.rating), 0)
+                / ratings.length / 5 * 100
+            )
+            : null;
+
+        const satisfactionText =
+        satisfactionRate === null
+            ? 'N/A'
+            : `${satisfactionRate}%`;
+
+        document.getElementById('satisfactionRate').textContent =
+            satisfactionText;
+
+        document.getElementById('performanceSatisfactionRate').textContent =
+            satisfactionText;
+            
         const conversations = Array.isArray(conversationsData)
             ? conversationsData
             : (conversationsData.results || []);
+        
+        const handledTotal = conversations.length;
+
+        const resolvedTotal = conversations.filter(
+            conversation => conversation.status === 'closed'
+        ).length;
+
+        document.getElementById('handledCount').textContent =
+            handledTotal;
+        document.getElementById('performanceHandledCount').textContent =
+            handledTotal;
+
+        document.getElementById('resolvedCount').textContent =
+            resolvedTotal;
+        document.getElementById('performanceResolvedCount').textContent =
+            resolvedTotal;
+
+        let responseTimes = [];
+
+        conversations.forEach(conversation => {
+            const messages = [...(conversation.messages || [])]
+                .sort((a, b) =>
+                    new Date(a.created_at) - new Date(b.created_at)
+                );
+
+            const firstIncoming = messages.find(
+                m => m.message_type === 'incoming'
+            );
+
+            if (!firstIncoming) return;
+
+            const firstOutgoing = messages.find(m => {
+                if (m.message_type !== 'outgoing') return false;
+
+                const replyTime = new Date(m.created_at);
+                const incomingTime = new Date(firstIncoming.created_at);
+
+                const seconds = (replyTime - incomingTime) / 1000;
+
+                return seconds >= 0 && seconds <= 86400;
+            });
+
+            if (firstOutgoing) {
+                const seconds = (
+                    new Date(firstOutgoing.created_at) -
+                    new Date(firstIncoming.created_at)
+                ) / 1000;
+
+                responseTimes.push(seconds);
+            }
+        });
+
+        const averageSeconds = responseTimes.length
+            ? Math.round(
+                responseTimes.reduce((sum, value) => sum + value, 0) /
+                responseTimes.length
+            )
+            : null;
+
+        
+        const responseText =
+            averageSeconds === null
+                ? '—'
+                : averageSeconds >= 60
+                    ? `${Math.floor(averageSeconds / 60)}m ${averageSeconds % 60}s`
+                    : `${averageSeconds}s`;
+
+        document.getElementById('avgResponseTime').textContent =
+            responseText;
+
+        document.getElementById('performanceAvgResponseTime').textContent =
+            responseText;
 
         team = members.map(member => {
             const assignedCount = conversations.filter(conversation =>

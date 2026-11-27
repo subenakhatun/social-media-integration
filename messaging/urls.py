@@ -8,6 +8,7 @@ from .views import (
     ConversationViewSet,
     MessageViewSet,
     TeamMemberViewSet,
+    CustomerRatingViewSet,
     send_whatsapp_api,
     whatsapp_webhook_verify,
     login_view,
@@ -24,8 +25,16 @@ router.register('platforms', PlatformViewSet)
 router.register('customers', CustomerViewSet)
 router.register('conversations', ConversationViewSet)
 router.register('messages', MessageViewSet)
-router.register('team-members', TeamMemberViewSet)
-
+router.register(
+    'team-members',
+    TeamMemberViewSet,
+    basename='team-member'
+)
+router.register(
+    'customer-ratings',
+    CustomerRatingViewSet,
+    basename='customer-rating'
+)
 
 urlpatterns = [
     # Authentication
@@ -36,6 +45,7 @@ urlpatterns = [
     # WhatsApp
     path('send-whatsapp/', send_whatsapp_api, name='send_whatsapp'),
     path('webhook/whatsapp/', whatsapp_webhook_verify, name='whatsapp_webhook'),
+    path('webhook/messenger/', messenger_webhook, name='messenger_webhook'),
     path(
         'my-availability/',
         MyAvailabilityView.as_view(),
