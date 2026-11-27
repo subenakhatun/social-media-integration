@@ -274,10 +274,78 @@ const conversations=[
 {id:5,name:'Maliha Islam',platform:'Messenger',last:'Can I speak to someone?',status:'Open',agent:'Unassigned',unread:1,messages:[['them','Can I speak to someone?','08:15 AM']]},
 {id:6,name:'Rafi Chowdhury',platform:'Instagram',last:'Thanks!',status:'Pending',agent:'Rahim Khan',unread:1,messages:[['them','I received the product.','08:02 AM'],['mine','Hope you like it!','08:05 AM'],['them','Thanks!','08:06 AM']]}
 ];
+
 let selectedId=1;
 let contacts=[['Fatima Akter','8801712345678','WhatsApp','4','Today'],['Tanvir Hasan','@tanvir.hasan','Messenger','3','Today'],['Nusrat Jahan','@nusrat.j','Instagram','2','Yesterday'],['Sabbir Ahmed','8801812345678','WhatsApp','5','Yesterday'],['Maliha Islam','@maliha.islam','Messenger','1','Today']];
 let team = [];
+async function loadManagerConversations() {
+    try {
+        let url = "/api/conversations/?page_size=100";
+        let allConversations = [];
+
+        while (url) {
+            const response = await fetch(url, {
+                credentials: "same-origin"
+            });
+
+            if (!response.ok) {
+                throw new Error("Failed to load conversations");
+            }
+
+            const data = await response.json();
+
+            allConversations = allConversations.concat(data.results);
+            url = data.next;
+        }
+
+        conversations.length = 0;
+
+        allConversations.forEach(c => {
+            const messages = (c.messages || []).map(m => [
+                m.sender === "agent" ? "mine" : "them",
+                m.content || m.message || "",
+                m.created_at
+                    ? new Date(m.created_at).toLocaleString()
+                    : ""
+            ]);
+
+            conversations.push({
+                id: c.id,
+                customer_id: c.customer,
+                name: c.customer_name || "Unknown customer",
+                phone: c.customer_phone || "",
+                updated_at: c.updated_at,
+                platform: c.platform_name || "Unknown",
+                last: messages.length
+                    ? messages[messages.length - 1][1]
+                    : "No messages yet",
+                status: c.status === "closed" ? "Resolved" : "Open",
+                agent: c.assigned_to_name || "Unassigned",
+                assigned_to: c.assigned_to || null,
+                unread: 0,
+                messages: messages.map(m => [
+                    m[0],
+                    m[1],
+                    m[2]
+                ])
+            });
+        });
+
+        selectedId = conversations.length
+            ? conversations[0].id
+            : null;
+
+        renderConversations();
+        renderContacts();
+
+    } catch (error) {
+        console.error("Manager conversation loading error:", error);
+        notify("Could not load conversations");
+    }
+}
+
 function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+name).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));document.getElementById('crumbCurrent').textContent=({dashboard:'Dashboard',inbox:'All Conversations',contacts:'Contacts',team:'Team Members',performance:'Team Performance',reports:'Reports',profile:'My Profile'})[name];if(name==='inbox')renderConversations();if(name==='contacts')renderContacts();if(name==='team'||name==='performance'){renderTeam();renderPerformance()}window.scrollTo(0,0)}
+loadManagerConversations();
 document.querySelectorAll('.nav button[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 function notify(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),2400)}
 function openModal(id){if(id==='assignModal'){const s=document.getElementById('assignCustomer');s.innerHTML=conversations.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');}document.getElementById(id).classList.add('show')}
@@ -287,72 +355,227 @@ function filterConversations(){renderConversations()}
 function selectConversation(id){selectedId=id;renderConversations()}
 function renderChat(){const c=conversations.find(x=>x.id===selectedId);if(!c)return;document.getElementById('chatAvatar').textContent=c.name.split(' ').map(x=>x[0]).join('').slice(0,2);document.getElementById('chatName').textContent=c.name;document.getElementById('chatChannel').textContent=c.platform;document.getElementById('detailName').textContent=c.name;document.getElementById('detailChannel').textContent=c.platform;document.getElementById('detailStatus').textContent=c.status;document.getElementById('detailStatus').className='tag '+(c.status==='Resolved'?'green':c.status==='Pending'?'orange':'');document.getElementById('assignedSelect').value=c.agent;document.getElementById('resolveBtn').textContent=c.status==='Resolved'?'Reopen':'Mark resolved';document.getElementById('chatBody').innerHTML=c.messages.map(m=>`<div class="bubble ${m[0]==='mine'?'mine':''}">${escapeHtml(m[1])}<small>${m[2]}</small></div>`).join('');const body=document.getElementById('chatBody');body.scrollTop=body.scrollHeight}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function sendReply(){const input=document.getElementById('replyInput'),value=input.value.trim();if(!value){notify('Write a message first');return}const c=conversations.find(x=>x.id===selectedId);c.messages.push(['mine',value,'Just now']);c.last='You: '+value;input.value='';renderChat();renderConversations();notify('Demo reply added to conversation')}
+async function sendReply() {
+    const input = document.getElementById('replyInput');
+    const value = input.value.trim();
+
+    if (!value) {
+        notify('Write a message first');
+        return;
+    }
+
+    const c = conversations.find(x => x.id === selectedId);
+
+    if (!c) return;
+
+    if (c.platform !== 'WhatsApp') {
+        notify('Only WhatsApp reply is connected currently');
+        return;
+    }
+
+    if (!c.phone) {
+        notify('Customer phone number not found');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/send-whatsapp/', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector(
+                    '#csrf-form input[name=csrfmiddlewaretoken]'
+                ).value
+            },
+            body: JSON.stringify({
+                to: c.phone,
+                message: value
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                typeof data.error === 'string'
+                    ? data.error
+                    : JSON.stringify(data)
+            );
+        }
+
+        input.value = '';
+
+        notify('WhatsApp message sent successfully');
+
+        await loadManagerConversations();
+
+    } catch (error) {
+        console.error('Reply error:', error);
+        notify(error.message);
+    }
+}
 function toggleResolve(){const c=conversations.find(x=>x.id===selectedId);c.status=c.status==='Resolved'?'Open':'Resolved';renderChat();renderConversations();notify('Conversation status updated')}
 function assignCurrent(agent){const c=conversations.find(x=>x.id===selectedId);c.agent=agent;renderConversations();notify('Conversation assigned to '+agent)}
 function saveAssignment(){const id=Number(document.getElementById('assignCustomer').value),agent=document.getElementById('assignAgent').value;const c=conversations.find(x=>x.id===id);c.agent=agent;closeModal('assignModal');notify(c.name+' assigned to '+agent);renderConversations()}
-function renderContacts(){const q=(document.getElementById('contactSearch')?.value||'').toLowerCase(),p=document.getElementById('contactPlatform')?.value||'all';document.getElementById('contactsBody').innerHTML=contacts.filter(c=>(c[0].toLowerCase().includes(q)||c[1].toLowerCase().includes(q))&&(p==='all'||c[2]===p)).map(c=>`<tr><td><strong>${escapeHtml(c[0])}</strong></td><td>${escapeHtml(c[1])}</td><td><span class="platform ${c[2]==='WhatsApp'?'wa':c[2]==='Messenger'?'ms':'ig'}">${c[2]}</span></td><td>${c[3]}</td><td>${c[4]}</td><td><button class="btn small" onclick="openContactChat('${escapeHtml(c[0])}')">Open chat</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No contacts found.</td></tr>'}
+function renderContacts() {
+    const q = (document.getElementById('contactSearch')?.value || '').toLowerCase();
+    const p = document.getElementById('contactPlatform')?.value || 'all';
+
+    const customerMap = new Map();
+
+    conversations.forEach(c => {
+        if (!customerMap.has(c.customer_id)) {
+            customerMap.set(c.customer_id, {
+                id: c.customer_id,
+                name: c.name,
+                phone: c.phone,
+                platform: c.platform,
+                count: 0,
+                lastContact: c.updated_at
+            });
+        }
+
+        const customer = customerMap.get(c.customer_id);
+
+        customer.count++;
+
+        if (new Date(c.updated_at) > new Date(customer.lastContact)) {
+            customer.lastContact = c.updated_at;
+        }
+    });
+
+    const list = Array.from(customerMap.values()).filter(c => {
+        const searchOK =
+            c.name.toLowerCase().includes(q) ||
+            c.phone.toLowerCase().includes(q);
+
+        const platformOK = p === 'all' || c.platform === p;
+
+        return searchOK && platformOK;
+    });
+
+    document.getElementById('contactsBody').innerHTML = list.map(c => {
+        const lastDate = c.lastContact
+            ? new Date(c.lastContact).toLocaleDateString()
+            : 'Unknown';
+
+        return `
+            <tr>
+                <td><strong>${escapeHtml(c.name)}</strong></td>
+                <td>${escapeHtml(c.phone)}</td>
+                <td>
+                    <span class="platform ${c.platform === 'WhatsApp' ? 'wa' : c.platform === 'Messenger' ? 'ms' : 'ig'}">
+                        ${escapeHtml(c.platform)}
+                    </span>
+                </td>
+                <td>${c.count}</td>
+                <td>${lastDate}</td>
+                <td>
+                    <button class="btn small" onclick="openContactChat('${escapeHtml(c.name)}')">
+                        Open chat
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('') || '<tr><td colspan="6" class="empty">No contacts found.</td></tr>';
+}
 function filterContacts(){renderContacts()}
 function openContactChat(name){const c=conversations.find(x=>x.name===name);if(c){selectedId=c.id;showView('inbox')}else notify('No conversation is available for this contact yet')}
 function addContact(){const n=document.getElementById('newContactName').value.trim(),h=document.getElementById('newContactHandle').value.trim(),p=document.getElementById('newContactPlatform').value;if(!n||!h){notify('Please fill in name and phone/username');return}contacts.unshift([n,h,p,'0','Just added']);renderContacts();closeModal('contactModal');document.getElementById('newContactName').value='';document.getElementById('newContactHandle').value='';notify('Contact added in this demo')}
 
 
+
 async function renderTeam() {
     try {
-        const response = await fetch('/api/team-members/', {
-            method: 'GET',
-            credentials: 'same-origin'
-        });
+        const [membersResponse, conversationsResponse] = await Promise.all([
+            fetch('/api/team-members/', {
+                method: 'GET',
+                credentials: 'same-origin'
+            }),
+            fetch('/api/conversations/', {
+                method: 'GET',
+                credentials: 'same-origin'
+            })
+        ]);
 
-        if (!response.ok) {
-            throw new Error('Unable to load team members');
+        if (!membersResponse.ok || !conversationsResponse.ok) {
+            throw new Error('Unable to load team data');
         }
 
-        const members = await response.json();
+        const members = await membersResponse.json();
+        const conversationsData = await conversationsResponse.json();
 
-        team = members.map(member => [
-            member.username,
-            member.role,
-            member.availability,
-            '—',
-            '—'
-        ]);
+        const conversations = Array.isArray(conversationsData)
+            ? conversationsData
+            : (conversationsData.results || []);
+
+        team = members.map(member => {
+            const assignedCount = conversations.filter(conversation =>
+                Number(conversation.assigned_to) === Number(member.user)
+            ).length;
+            const resolvedToday = conversations.filter(conversation => {
+                if (
+                    Number(conversation.resolved_by) !== Number(member.user) ||
+                    !conversation.resolved_at
+                ) {
+                    return false;
+                }
+
+                const resolvedDate = new Date(conversation.resolved_at);
+                const today = new Date();
+
+                return resolvedDate.toDateString() === today.toDateString();
+            }).length;
+
+            return [
+                member.username,
+                member.role,
+                member.availability,
+                assignedCount,
+                resolvedToday
+            ];
+        });
 
         document.getElementById('teamCount').textContent = team.length;
 
         document.getElementById('teamBody').innerHTML =
-            members.map((member, index) => `
-                <tr>
-                    <td>
-                        <div class="person">
-                            <div class="avatar">
-                                ${escapeHtml(member.username.substring(0, 2).toUpperCase())}
+            members.map((member, index) => {
+                const assignedCount = team[index][3];
+
+                return `
+                    <tr>
+                        <td>
+                            <div class="person">
+                                <div class="avatar">
+                                    ${escapeHtml(member.username.substring(0, 2).toUpperCase())}
+                                </div>
+                                <strong>${escapeHtml(member.username)}</strong>
                             </div>
-                            <strong>${escapeHtml(member.username)}</strong>
-                        </div>
-                    </td>
-                    <td>
-                        <span class="tag ${member.role === 'manager' ? 'orange' : 'green'}">
-                            ${escapeHtml(member.role)}
-                        </span>
-                    </td>
-                    <td>
-                        <span class="tag ${
-                            member.availability === 'online' ? 'green' :
-                            member.availability === 'away' ? 'orange' : ''
-                        }">
-                            ${escapeHtml(member.availability)}
-                        </span>
-                    </td>
-                    <td>—</td>
-                    <td>—</td>
-                    <td>
-                        <button class="btn small" onclick="editTeamMember(${member.id})">
-                            Edit
-                        </button>
-                    </td>
-                </tr>
-            `).join('') || `
+                        </td>
+                        <td>
+                            <span class="tag ${member.role === 'manager' ? 'orange' : 'green'}">
+                                ${escapeHtml(member.role)}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="tag ${
+                                member.availability === 'online' ? 'green' :
+                                member.availability === 'away' ? 'orange' : ''
+                            }">
+                                ${escapeHtml(member.availability)}
+                            </span>
+                        </td>
+                        <td>${assignedCount}</td>
+                        <td>${team[index][4]}</td>
+                        <td>
+                            <button class="btn small" onclick="editTeamMember(${member.id})">
+                                Edit
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `
                 <tr>
                     <td colspan="6" class="empty">No team members found.</td>
                 </tr>
@@ -361,9 +584,11 @@ async function renderTeam() {
         renderPerformance();
 
     } catch (error) {
+        console.error(error);
         notify(error.message);
     }
 }
+
 
 function viewAgent(index) {
     const member = team[index];

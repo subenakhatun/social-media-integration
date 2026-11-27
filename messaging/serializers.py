@@ -34,7 +34,10 @@ class ConversationSerializer(serializers.ModelSerializer):
         source='customer.name',
         read_only=True
     )
-
+    customer_phone = serializers.CharField(
+        source='customer.phone',
+        read_only=True
+    )
     platform_name = serializers.CharField(
         source='platform.name',
         read_only=True
@@ -50,6 +53,19 @@ class ConversationSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    resolved_by = serializers.PrimaryKeyRelatedField(
+        read_only=True
+    )
+
+    resolved_by_name = serializers.CharField(
+        source='resolved_by.username',
+        read_only=True
+    )
+
+    resolved_at = serializers.DateTimeField(
+        read_only=True
+    )
+
     messages = MessageSerializer(
         many=True,
         read_only=True
@@ -61,10 +77,14 @@ class ConversationSerializer(serializers.ModelSerializer):
             'id',
             'customer',
             'customer_name',
+            'customer_phone',
             'platform',
             'platform_name',
             'assigned_to',
             'assigned_to_name',
+            'resolved_by',
+            'resolved_by_name',
+            'resolved_at',
             'status',
             'created_at',
             'updated_at',

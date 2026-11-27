@@ -8,11 +8,15 @@ from rest_framework.views import APIView
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 
+from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.response import Response
+
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework import status
 from .whatsapp_service import send_whatsapp_message
-from .permissions import IsAdmin, IsAuthenticatedStaff,CanManageTeam,IsAdminOrManager
+from .permissions import IsAdmin, IsAuthenticatedStaff, CanManageTeam, IsAdminOrManager, get_user_role
 from django.contrib.auth.models import User
 from .serializers import UserProfileSerializer
 from rest_framework.exceptions import ValidationError
@@ -58,14 +62,74 @@ class ConversationViewSet(viewsets.ModelViewSet):
 
     serializer_class = ConversationSerializer
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        if get_user_role(self.request.user) == 'staff':
+            return queryset.filter(assigned_to=self.request.user)
+
+        return queryset
+
     permission_classes = [IsAuthenticatedStaff]
     http_method_names = ['get', 'patch', 'head', 'options']
 
     def get_permissions(self):
         if self.request.method == 'PATCH':
-            return [IsAdminOrManager()]
+            return [IsAuthenticatedStaff()]
 
         return super().get_permissions()
+
+    
+    def partial_update(self, request, *args, **kwargs):
+        role = get_user_role(request.user)
+        conversation = self.get_object()
+
+        if role == 'staff':
+            if conversation.assigned_to_id != request.user.id:
+                raise PermissionDenied(
+                    "You can only close conversations assigned to you."
+                )
+
+            if set(request.data.keys()) != {'status'} or request.data.get('status') != 'closed':
+                raise PermissionDenied(
+                    "Staff can only close their assigned conversations."
+                )
+
+        new_status = request.data.get('status')
+
+        if new_status == 'closed' and conversation.status != 'closed':
+            conversation.status = 'closed'
+            conversation.resolved_by = request.user
+            conversation.resolved_at = timezone.now()
+
+            conversation.save(update_fields=[
+                'status',
+                'resolved_by',
+                'resolved_at',
+                'updated_at'
+            ])
+
+            serializer = self.get_serializer(conversation)
+            return Response(serializer.data)
+
+        if new_status == 'open' and conversation.status == 'closed':
+            conversation.status = 'open'
+            conversation.resolved_by = None
+            conversation.resolved_at = None
+
+            conversation.save(update_fields=[
+                'status',
+                'resolved_by',
+                'resolved_at',
+                'updated_at'
+            ])
+
+            serializer = self.get_serializer(conversation)
+            return Response(serializer.data)
+
+        return super().partial_update(request, *args, **kwargs)
+   
+
 
     pagination_class = ConversationPagination
     filter_backends = [SearchFilter, DjangoFilterBackend, OrderingFilter]
@@ -124,7 +188,16 @@ def send_whatsapp_api(request):
 
     try:
         # Step 1: Send WhatsApp message
-        result = send_whatsapp_message(to, message)
+        
+        recipient = str(to).strip().replace(" ", "").replace("-", "")
+
+        if recipient.startswith("+"):
+            recipient = recipient[1:]
+
+        if recipient.startswith("0"):
+            recipient = "880" + recipient[1:]
+
+        result = send_whatsapp_message(recipient, message)
 
         if 'messages' in result:
 
@@ -196,7 +269,10 @@ def send_whatsapp_api(request):
 def whatsapp_webhook_verify(request):
 
     if request.method == 'GET':
-
+        print("WEBHOOK GET PARAMS:", request.GET.dict(), flush=True)
+        print("WEBHOOK GET FULL URL:", request.get_full_path(), flush=True)
+        print("WEBHOOK VERIFY TOKEN EXISTS:", bool(settings.WHATSAPP_WEBHOOK_VERIFY_TOKEN), flush=True)
+        
         mode = request.GET.get('hub.mode')
         token = request.GET.get('hub.verify_token')
         challenge = request.GET.get('hub.challenge')
@@ -209,7 +285,7 @@ def whatsapp_webhook_verify(request):
     elif request.method == 'POST':
 
         data = request.data
-
+        print("ACTUAL WEBHOOK DATA:", data, flush=True)
         for entry in data.get('entry', []):
 
             for change in entry.get('changes', []):
@@ -408,10 +484,18 @@ class TeamMemberViewSet(viewsets.ModelViewSet):
     permission_classes = [CanManageTeam]
 
     def get_permissions(self):
+        print("ACTION:", self.action)
+        print("PERMISSION:", self.permission_classes)
+
         if self.action == 'destroy':
             return [IsAdmin()]
+
         return super().get_permissions()
 
+    def list(self, request, *args, **kwargs):
+        print("USERNAME:", request.user.username)
+        print("ROLE:", get_user_role(request.user))
+        return super().list(request, *args, **kwargs)
     def get_queryset(self):
         queryset = super().get_queryset()
 

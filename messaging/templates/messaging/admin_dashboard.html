@@ -215,6 +215,9 @@ th{color:var(--muted);font-weight:500}
                 <div><h3 id="chatName">Subena</h3><p id="chatPlatform">WhatsApp · +8801894858170</p></div>
             </div>
             <button class="btn" id="closeConversation">Close Conversation</button>
+            <select id="assignmentSelect" class="btn">
+                <option value="">Assign to Staff</option>
+            </select>
         </div>
         <div class="messages" id="messageList"></div>
         <form class="composer" id="replyForm">
@@ -273,29 +276,107 @@ th{color:var(--muted);font-weight:500}
 </div>
 
 <script>
-const conversations = [
- {id:1,name:"Subena",phone:"+8801894858170",platform:"WhatsApp",status:"open",unread:2,initial:"S",messages:[
-  {direction:"incoming",text:"Hello! I need some information about your academy.",time:"10:25 AM"},
-  {direction:"outgoing",text:"Hello! Welcome to SS Academy. How can we help you?",time:"10:27 AM"},
-  {direction:"incoming",text:"I want to know about your admission process.",time:"10:30 AM"}
- ]},
- {id:2,name:"Rakib Hasan",phone:"",platform:"Messenger",status:"open",unread:1,initial:"R",messages:[
-  {direction:"incoming",text:"Hello, I want to know about your courses.",time:"09:40 AM"},
-  {direction:"incoming",text:"Thank you!",time:"09:45 AM"}
- ]},
- {id:3,name:"Nusrat Jahan",phone:"",platform:"Instagram",status:"open",unread:0,initial:"N",messages:[
-  {direction:"incoming",text:"Can you tell me about the course?",time:"Yesterday"}
- ]},
- {id:4,name:"Tanzim Ahmed",phone:"88017XXXXXXX",platform:"WhatsApp",status:"open",unread:0,initial:"T",messages:[
-  {direction:"incoming",text:"I want to join the Math class.",time:"Yesterday"}
- ]},
- {id:5,name:"Farhan Islam",phone:"",platform:"Messenger",status:"closed",unread:0,initial:"F",messages:[
-  {direction:"incoming",text:"What are the timings?",time:"Nov 22"}
- ]},
- {id:6,name:"Aysha Rahman",phone:"",platform:"Instagram",status:"closed",unread:0,initial:"A",messages:[
-  {direction:"incoming",text:"Thank you so much!",time:"Nov 22"}
- ]}
-];
+let conversations = [];
+
+async function loadTeamMembers() {
+    try {
+        const response = await fetch("/api/team-members/", {
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error("Could not load team members");
+        }
+
+        const members = await response.json();
+
+        const select = $("assignmentSelect");
+
+        select.innerHTML = '<option value="">Unassigned</option>';
+
+        members
+            .filter(member => member.role === "staff")
+            .forEach(member => {
+                const option = document.createElement("option");
+
+                option.value = member.user;
+                option.textContent = member.username;
+
+                select.appendChild(option);
+            });
+
+    } catch (error) {
+        console.error("Team loading error:", error);
+    }
+}
+async function loadConversations() {
+    try {
+        let url = '/api/conversations/?page_size=100';
+        let allResults = [];
+
+        while (url) {
+            const response = await fetch(url, {
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to load conversations');
+            }
+
+            const data = await response.json();
+
+            const results = Array.isArray(data)
+                ? data
+                : (data.results || []);
+
+            allResults.push(...results);
+
+            url = Array.isArray(data) ? null : data.next;
+        }
+
+        conversations = allResults.map(c => ({
+            id: c.id,
+            assigned_to: c.assigned_to || null,
+            assigned_to_name: c.assigned_to_name || '',
+            name: c.customer_name || 'Unknown customer',
+            phone: c.customer_phone || '',
+            platform: c.platform_name || 'Unknown',
+            status: c.status,
+            unread: 0,
+
+            initial: (c.customer_name || '?')
+                .charAt(0)
+                .toUpperCase(),
+
+            messages: (c.messages || []).map(m => ({
+                direction: m.message_type === 'incoming'
+                    ? 'incoming'
+                    : 'outgoing',
+
+                text: m.content || '',
+
+                time: m.created_at
+                    ? new Date(m.created_at).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    })
+                    : ''
+            }))
+        }));
+
+        selectedId = conversations.length
+            ? conversations[0].id
+            : null;
+
+        renderInbox();
+        renderContacts();
+
+    } catch (error) {
+        console.error('Conversation loading error:', error);
+        notify('Could not load conversations: ' + error.message);
+    }
+}
+
 
 const team = [
  {name:"Admin",role:"Administrator",initial:"A"},
@@ -359,7 +440,10 @@ function renderInbox(){
    const el=document.createElement("div");
    el.className="conversation-item"+(c.id===selectedId?" active":"");
    const icon=c.platform==="WhatsApp"?"🟢":c.platform==="Messenger"?"🔵":"📸";
-   const last=c.messages[c.messages.length-1];
+   const last = c.messages && c.messages.length
+        ? c.messages[c.messages.length - 1]
+        : { time: "", text: "No messages yet" };
+   
    el.innerHTML=`
     <div class="avatar">${c.initial}</div>
     <div class="conversation-info">
@@ -392,6 +476,7 @@ function renderChat(){
  $("chatName").textContent=c.name;
  $("chatPlatform").textContent=c.platform+(c.phone?" · "+c.phone:"");
  $("closeConversation").textContent=c.status==="open"?"Close Conversation":"Reopen Conversation";
+ $("assignmentSelect").value = c.assigned_to || "";
  $("messageList").innerHTML='<div class="day">Conversation History</div>';
  c.messages.forEach(m=>{
   const el=document.createElement("div");
@@ -415,21 +500,134 @@ $("globalSearch").addEventListener("input",e=>{
  if($("view-contacts").classList.contains("active"))renderContacts();
 });
 
-$("replyForm").addEventListener("submit",e=>{
- e.preventDefault();
- const text=$("replyInput").value.trim();
- if(!text)return;
- const c=conversations.find(x=>x.id===selectedId);
- c.messages.push({direction:"outgoing",text:text,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})});
- $("replyInput").value="";
- renderChat();
- alert("Demo message added to this screen. Real platform sending will be connected to the Django API next.");
+
+$("replyForm").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const text = $("replyInput").value.trim();
+    if (!text) return;
+
+    const c = conversations.find(x => x.id === selectedId);
+
+    if (!c || !c.phone) {
+        alert("Customer phone number not found.");
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/send-whatsapp/", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": document.querySelector(
+                    "#csrf-form input[name=csrfmiddlewaretoken]"
+                ).value
+            },
+            body: JSON.stringify({
+                to: c.phone,
+                message: text
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            console.log("WhatsApp API Error:", data);
+            alert(JSON.stringify(data, null, 2));
+            return;
+        }
+
+        $("replyInput").value = "";
+
+        await loadConversations();
+
+        alert("WhatsApp message sent successfully!");
+
+    } catch (error) {
+        console.error("WhatsApp reply error:", error);
+        alert(error.message);
+    }
 });
 
-$("closeConversation").addEventListener("click",()=>{
- const c=conversations.find(x=>x.id===selectedId);
- c.status=c.status==="open"?"closed":"open";
- renderInbox();
+
+$("closeConversation").addEventListener("click", async () => {
+    const c = conversations.find(x => x.id === selectedId);
+
+    if (!c) return;
+
+    const newStatus = c.status === "open" ? "closed" : "open";
+
+    try {
+        const response = await fetch(`/api/conversations/${c.id}/`, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken")
+            },
+            credentials: "same-origin",
+            body: JSON.stringify({
+                status: newStatus
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("Status update failed");
+        }
+
+        const updated = await response.json();
+
+        c.status = updated.status;
+
+        renderInbox();
+
+        notify(`Conversation ${newStatus} successfully`);
+
+    } catch (error) {
+        console.error(error);
+        notify("Could not update conversation status");
+    }
+});
+
+$("assignmentSelect").addEventListener("change", async (e) => {
+    const c = conversations.find(x => x.id === selectedId);
+
+    if (!c) return;
+
+    const assignedTo = e.target.value
+        ? Number(e.target.value)
+        : null;
+
+    try {
+        const response = await fetch(`/api/conversations/${c.id}/`, {
+            method: "PATCH",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": document.querySelector(
+                    "#csrf-form input[name=csrfmiddlewaretoken]"
+                ).value
+            },
+            body: JSON.stringify({
+                assigned_to: assignedTo
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(JSON.stringify(data));
+        }
+
+        c.assigned_to = data.assigned_to;
+        c.assigned_to_name = data.assigned_to_name;
+
+        alert("Conversation assigned successfully!");
+
+    } catch (error) {
+        console.error("Assignment error:", error);
+        alert("Assignment failed: " + error.message);
+    }
 });
 
 function renderContacts(){
@@ -481,8 +679,29 @@ function escapeHTML(value){
  }[ch]));
 }
 
-renderInbox();
-renderContacts();
+
+function getCookie(name) {
+    let cookieValue = null;
+
+    if (document.cookie && document.cookie !== "") {
+        const cookies = document.cookie.split(";");
+
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+
+            if (cookie.startsWith(name + "=")) {
+                cookieValue = decodeURIComponent(
+                    cookie.substring(name.length + 1)
+                );
+                break;
+            }
+        }
+    }
+
+    return cookieValue;
+}
+loadConversations();
+loadTeamMembers();
 renderTeam();
 </script>
 </body>
