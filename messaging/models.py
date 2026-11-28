@@ -20,6 +20,12 @@ class Customer(models.Model):
     email = models.EmailField(blank=True, null=True)
     profile_picture = models.URLField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    messenger_psid = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        unique=True
+    )
 
     def __str__(self):
         return self.name

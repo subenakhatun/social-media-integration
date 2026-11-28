@@ -483,6 +483,84 @@ def whatsapp_webhook_verify(request):
 
 
 
+@api_view(['GET', 'POST'])
+@permission_classes([])
+def messenger_webhook(request):
+
+    # Meta Webhook Verification
+    if request.method == 'GET':
+
+        verify_token = request.GET.get('hub.verify_token')
+        challenge = request.GET.get('hub.challenge')
+
+        if verify_token == settings.MESSENGER_WEBHOOK_VERIFY_TOKEN:
+            return HttpResponse(challenge)
+
+        return HttpResponse('Verification failed', status=403)
+
+    # Receive Messenger Messages
+    if request.method == 'POST':
+        print("MESSENGER POST RECEIVED:", request.data)
+        payload = request.data
+        saved_count = 0
+
+        platform, _ = Platform.objects.get_or_create(
+            name='Messenger'
+        )
+
+        for entry in payload.get('entry', []):
+
+            for event in entry.get('messaging', []):
+
+                sender = event.get('sender', {})
+                message = event.get('message', {})
+
+                # Ignore outgoing echo messages
+                if message.get('is_echo'):
+                    continue
+
+                psid = sender.get('id')
+                message_id = message.get('mid')
+                text = message.get('text')
+
+                # Only process text messages for now
+                if not psid or not message_id or not text:
+                    continue
+
+                customer, _ = Customer.objects.get_or_create(
+                    messenger_psid=psid,
+                    defaults={
+                        'name': 'Messenger User'
+                    }
+                )
+
+                conversation, _ = Conversation.objects.get_or_create(
+                    customer=customer,
+                    platform=platform,
+                    status='open'
+                )
+
+                _, created = Message.objects.get_or_create(
+                    external_message_id=message_id,
+                    defaults={
+                        'conversation': conversation,
+                        'message_type': 'incoming',
+                        'content_type': 'text',
+                        'content': text,
+                        'status': 'received'
+                    }
+                )
+
+                if created:
+                    saved_count += 1
+
+        return Response({
+            'status': 'success',
+            'saved_messages': saved_count
+        })
+
+
+
 
 # Authentication and Dashboard Views
 
@@ -516,6 +594,9 @@ def login_view(request):
         })
 
     return render(request, 'messaging/login.html')
+
+
+
 
 
 # Dashboard

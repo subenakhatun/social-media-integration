@@ -11,6 +11,7 @@ from .views import (
     CustomerRatingViewSet,
     send_whatsapp_api,
     whatsapp_webhook_verify,
+    messenger_webhook,
     login_view,
     dashboard_view,
     logout_view,

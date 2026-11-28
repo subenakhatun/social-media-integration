@@ -24,6 +24,10 @@ WHATSAPP_WEBHOOK_VERIFY_TOKEN = os.getenv(
     'WHATSAPP_WEBHOOK_VERIFY_TOKEN'
 )
 
+MESSENGER_PAGE_ACCESS_TOKEN = os.getenv("MESSENGER_PAGE_ACCESS_TOKEN")
+
+MESSENGER_WEBHOOK_VERIFY_TOKEN = os.getenv("MESSENGER_WEBHOOK_VERIFY_TOKEN")
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
