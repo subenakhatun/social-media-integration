@@ -7,7 +7,7 @@ from .models import UserProfile
 from rest_framework.views import APIView
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
-
+from django.db.models import Count
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
@@ -15,7 +15,7 @@ from rest_framework.response import Response
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework import status
-from .whatsapp_service import send_whatsapp_message
+from .whatsapp_service import send_whatsapp_message,send_messenger_message
 from .permissions import IsAdmin, IsAuthenticatedStaff, CanManageTeam, IsAdminOrManager, get_user_role
 from django.contrib.auth.models import User
 from .serializers import UserProfileSerializer
@@ -33,7 +33,8 @@ from .models import (
     Customer,
     Conversation,
     Message,
-    CustomerRating
+    CustomerRating,
+    WhatsAppTestRecipient
 )
 from .serializers import (
     PlatformSerializer,
@@ -51,7 +52,10 @@ class PlatformViewSet(viewsets.ModelViewSet):
 
 
 class CustomerViewSet(viewsets.ModelViewSet):
-    queryset = Customer.objects.all()
+    queryset = Customer.objects.annotate(
+        conversation_count=Count('conversations'),
+        total_messages=Count('conversations__messages')
+    )
     serializer_class = CustomerSerializer
 
     permission_classes = [IsAuthenticatedStaff]
@@ -59,7 +63,7 @@ class CustomerViewSet(viewsets.ModelViewSet):
 
     pagination_class = ConversationPagination
     filter_backends = [SearchFilter]
-    search_fields = ['name', 'phone', 'email']
+    search_fields = ['name', 'phone', 'email', 'messenger_psid']
 
 
 class ConversationViewSet(viewsets.ModelViewSet):
@@ -90,6 +94,12 @@ class ConversationViewSet(viewsets.ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         role = get_user_role(request.user)
         conversation = self.get_object()
+        if role == 'manager' and 'assigned_to' in request.data:
+            if set(request.data.keys()) != {'assigned_to'}:
+                raise PermissionDenied(
+                    "Managers can only assign conversations."
+                )
+
 
         if role == 'staff':
             if conversation.assigned_to_id != request.user.id:
@@ -215,6 +225,63 @@ class CustomerRatingViewSet(viewsets.ReadOnlyModelViewSet):
     pagination_class = None
 
 
+@api_view(['GET'])
+@permission_classes([IsAuthenticatedStaff])
+def whatsapp_recipient_list(request):
+
+    recipients = []
+    seen_numbers = set()
+
+    # 1. Verified Meta Test Recipients
+    test_recipients = WhatsAppTestRecipient.objects.filter(
+        is_verified=True,
+        is_active=True
+    )
+
+    for item in test_recipients:
+        phone = item.phone.strip().replace(" ", "").replace("-", "")
+
+        if phone.startswith("+"):
+            phone = phone[1:]
+
+        if phone.startswith("0"):
+            phone = "880" + phone[1:]
+
+        if phone not in seen_numbers:
+            recipients.append({
+                'id': f'test_{item.id}',
+                'name': item.name,
+                'phone': phone,
+                'type': 'test'
+            })
+            seen_numbers.add(phone)
+
+    # 2. Existing Customers
+    customers = Customer.objects.exclude(
+        phone__isnull=True
+    ).exclude(phone='')
+
+    for customer in customers:
+        phone = customer.phone.strip().replace(" ", "").replace("-", "")
+
+        if phone.startswith("+"):
+            phone = phone[1:]
+
+        if phone.startswith("0"):
+            phone = "880" + phone[1:]
+
+        if phone not in seen_numbers:
+            recipients.append({
+                'id': f'customer_{customer.id}',
+                'name': customer.name,
+                'phone': phone,
+                'type': 'customer'
+            })
+            seen_numbers.add(phone)
+
+    return Response(recipients)
+
+
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
@@ -303,6 +370,88 @@ def send_whatsapp_api(request):
             {'error': str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def send_messenger_api(request):
+
+    psid = request.data.get('psid')
+    message = request.data.get('message')
+
+    if not psid or not message:
+        return Response(
+            {'error': 'Customer PSID and message are required'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    try:
+        # Step 1: Send Messenger message
+        result = send_messenger_message(psid, message)
+
+        if 'message_id' in result:
+
+            # Step 2: Get Messenger platform
+            platform, _ = Platform.objects.get_or_create(
+                name='Messenger'
+            )
+
+            # Step 3: Get customer
+            customer = Customer.objects.filter(
+                messenger_psid=psid
+            ).first()
+
+            if not customer:
+                return Response(
+                    {'error': 'Messenger customer not found'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            # Step 4: Get latest conversation
+            conversation = Conversation.objects.filter(
+                customer=customer,
+                platform=platform
+            ).order_by('-updated_at').first()
+
+            if not conversation:
+                return Response(
+                    {'error': 'Messenger conversation not found'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            if conversation.status == 'closed':
+                conversation.status = 'open'
+                conversation.save()
+
+            # Step 5: Save outgoing message
+            Message.objects.create(
+                conversation=conversation,
+                message_type='outgoing',
+                content_type='text',
+                content=message,
+                external_message_id=result['message_id'],
+                status='sent'
+            )
+
+            conversation.save()
+
+            return Response({
+                'message': 'Messenger message sent and saved successfully',
+                'data': result
+            }, status=status.HTTP_200_OK)
+
+        return Response(
+            result,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
 
 
 
@@ -451,6 +600,7 @@ def whatsapp_webhook_verify(request):
                             'content_type': message_type,
                             'content': content,
                             'status': 'received',
+                            'is_read': False,
                             'media_id': media_id,
                             'mime_type': mime_type,
                             'caption': caption,
@@ -483,6 +633,7 @@ def whatsapp_webhook_verify(request):
 
 
 
+
 @api_view(['GET', 'POST'])
 @permission_classes([])
 def messenger_webhook(request):
@@ -500,16 +651,26 @@ def messenger_webhook(request):
 
     # Receive Messenger Messages
     if request.method == 'POST':
+
         print("MESSENGER POST RECEIVED:", request.data)
+
         payload = request.data
         saved_count = 0
+        test_event_count = 0
 
-        platform, _ = Platform.objects.get_or_create(
-            name='Messenger'
-        )
-
+        # Handle Meta Developer Dashboard Test Events
         for entry in payload.get('entry', []):
 
+            for change in entry.get('changes', []):
+
+                if change.get('field') == 'messages':
+                    value = change.get('value', {})
+
+                    if value.get('message', {}).get('mid') == 'test_message_id':
+                        test_event_count += 1
+                        print("META MESSENGER TEST EVENT RECEIVED")
+
+            # Handle actual Messenger messages
             for event in entry.get('messaging', []):
 
                 sender = event.get('sender', {})
@@ -526,6 +687,10 @@ def messenger_webhook(request):
                 # Only process text messages for now
                 if not psid or not message_id or not text:
                     continue
+
+                platform, _ = Platform.objects.get_or_create(
+                    name='Messenger'
+                )
 
                 customer, _ = Customer.objects.get_or_create(
                     messenger_psid=psid,
@@ -547,7 +712,8 @@ def messenger_webhook(request):
                         'message_type': 'incoming',
                         'content_type': 'text',
                         'content': text,
-                        'status': 'received'
+                        'status': 'received',
+                        'is_read': False
                     }
                 )
 
@@ -556,7 +722,8 @@ def messenger_webhook(request):
 
         return Response({
             'status': 'success',
-            'saved_messages': saved_count
+            'saved_messages': saved_count,
+            'test_events_received': test_event_count
         })
 
 

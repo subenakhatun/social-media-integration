@@ -22,6 +22,25 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
 .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px;background:var(--panel)}table{width:100%;border-collapse:collapse;min-width:680px}th,td{padding:13px 15px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}th{color:#8e9db7;font-size:11px;text-transform:uppercase;letter-spacing:.7px;background:#131e33}td{font-size:13px}tr:last-child td{border-bottom:0}.person{display:flex;align-items:center;gap:9px}.person .avatar{width:30px;height:30px;font-size:11px}.tag{font-size:10px;padding:4px 8px;border-radius:20px;background:#293650;color:#c9d6ef}.tag.green{background:#153f3b;color:#67e1c1}.tag.orange{background:#493820;color:#ffd08a}.tag.red{background:#4a2935;color:#ff9cac}
 .inbox-layout{display:grid;grid-template-columns:300px minmax(300px,1fr) 250px;gap:13px;min-height:610px}.inbox-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}.inbox-head{padding:14px;border-bottom:1px solid var(--line)}.conversation-list{max-height:560px;overflow:auto}.conversation{padding:13px;border-bottom:1px solid var(--line);cursor:pointer}.conversation:hover,.conversation.selected{background:#202b45}.conversation .row-between{margin-bottom:6px}.conversation p{margin:0;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.platform{font-size:10px;padding:3px 6px;border-radius:5px}.wa{background:#174c3d;color:#69e2b8}.ms{background:#263d70;color:#9fc2ff}.ig{background:#542b56;color:#f3a5e7}
 .chat-head{padding:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.chat-body{height:390px;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:12px;background:#0d1729}.bubble{max-width:75%;padding:10px 12px;border-radius:12px;background:#202d45;color:#e7edfa}.bubble.mine{align-self:flex-end;background:#5146a8}.bubble small{display:block;color:#b4bfd4;font-size:10px;margin-top:5px}.chat-compose{padding:12px;display:flex;gap:8px;border-top:1px solid var(--line)}.chat-compose input{flex:1;min-width:0}.detail-body{padding:15px}.detail-line{padding:11px 0;border-bottom:1px solid var(--line)}.detail-line:last-child{border:0}.detail-line small{display:block;color:var(--muted);margin-bottom:4px}
+.chat-compose {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+.chat-compose input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+}
+
+.chat-compose button {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+}
 .empty{padding:35px;text-align:center;color:var(--muted)}.bar-row{margin:14px 0}.bar-label{display:flex;justify-content:space-between;font-size:12px}.bar-track{height:9px;background:#27344b;border-radius:10px;margin-top:7px;overflow:hidden}.bar-track span{display:block;height:100%;background:linear-gradient(90deg,#7b6bff,#35b6d5)}
 .modal-backdrop{position:fixed;inset:0;background:#050914bb;display:none;align-items:center;justify-content:center;padding:20px;z-index:20}.modal-backdrop.show{display:flex}.modal{width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.modal h3{margin:0 0 15px}.modal label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}.modal .field{width:100%}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .toast{position:fixed;right:24px;bottom:24px;background:#1b2941;border:1px solid #405477;border-radius:9px;padding:12px 16px;display:none;z-index:30}.toast.show{display:block}
@@ -136,10 +155,64 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
   <div class="inbox-layout">
     <div class="inbox-panel list-panel"><div class="inbox-head"><div class="row-between"><strong>Inbox</strong><span class="tag">All channels</span></div></div><div class="conversation-list" id="conversationList"></div></div>
     <div class="inbox-panel chat-panel"><div class="chat-head"><div class="person"><div class="avatar" id="chatAvatar">FA</div><div><strong id="chatName">Fatima Akter</strong><div class="muted" id="chatChannel" style="font-size:11px">WhatsApp</div></div></div><button class="btn small" id="resolveBtn" onclick="toggleResolve()">Mark resolved</button></div>
-      <div class="chat-body" id="chatBody"></div><div class="chat-compose"><input class="field" id="replyInput" placeholder="Write a reply..." onkeydown="if(event.key==='Enter')sendReply()"><button class="btn primary" onclick="sendReply()">Send</button></div>
+
+
+        <div class="chat-body" id="chatBody"></div>
+
+            <div class="chat-compose">
+                <input
+                    class="field"
+                    id="replyInput"
+                    placeholder="Write a reply..."
+                    onkeydown="if(event.key==='Enter')sendReply()"
+                >
+
+                <button class="btn primary" onclick="sendReply()">Send</button>
+            </div>
+
     </div>
-    <div class="inbox-panel details-panel"><div class="inbox-head"><strong>Conversation details</strong></div><div class="detail-body"><div class="detail-line"><small>Customer</small><strong id="detailName">Fatima Akter</strong></div><div class="detail-line"><small>Channel</small><span id="detailChannel">WhatsApp</span></div><div class="detail-line"><small>Status</small><span id="detailStatus" class="tag green">Open</span></div><div class="detail-line"><small>Assigned to</small><select class="field" id="assignedSelect" style="width:100%" onchange="assignCurrent(this.value)"><option>Sarah Ahmed</option><option>Rahim Khan</option><option>Nusrat Jahan</option><option>Unassigned</option></select></div><button class="btn small" style="width:100%;margin-top:12px" onclick="notify('Customer profile opened in this panel')">View customer profile</button></div></div>
-  </div>
+<div class="inbox-panel details-panel">
+    <div class="inbox-head">
+        <strong>Conversation details</strong>
+    </div>
+
+        <div class="detail-body">
+            <div class="detail-line">
+                <small>Customer</small>
+                <strong id="detailName">Fatima Akter</strong>
+            </div>
+
+            <div class="detail-line">
+                <small>Channel</small>
+                <span id="detailChannel">WhatsApp</span>
+            </div>
+
+            <div class="detail-line">
+                <small>Status</small>
+                <span id="detailStatus" class="tag green">Open</span>
+            </div>
+
+            <div class="detail-line">
+                <small>Total Messages</small>
+                <strong id="detailTotalMessages">0</strong>
+            </div>
+
+            <div class="detail-line">
+                <small>Assigned to</small>
+                <select class="field" id="assignedSelect" style="width:100%" onchange="assignCurrent(this.value)">
+                    <option>Sarah Ahmed</option>
+                    <option>Rahim Khan</option>
+                    <option>Nusrat Jahan</option>
+                    <option>Unassigned</option>
+                </select>
+            </div>
+
+            <button class="btn small" style="width:100%;margin-top:12px" onclick="notify('Customer profile opened in this panel')">
+                View customer profile
+            </button>
+        </div>
+    </div>  
+</div>
 </section>
 
 <section class="view" id="view-contacts">
@@ -347,6 +420,8 @@ const conversations=[
 let selectedId=1;
 let contacts=[['Fatima Akter','8801712345678','WhatsApp','4','Today'],['Tanvir Hasan','@tanvir.hasan','Messenger','3','Today'],['Nusrat Jahan','@nusrat.j','Instagram','2','Yesterday'],['Sabbir Ahmed','8801812345678','WhatsApp','5','Yesterday'],['Maliha Islam','@maliha.islam','Messenger','1','Today']];
 let team = [];
+
+
 async function loadManagerConversations() {
     try {
         let url = "/api/conversations/?page_size=100";
@@ -391,6 +466,8 @@ async function loadManagerConversations() {
                 status: c.status === "closed" ? "Resolved" : "Open",
                 agent: c.assigned_to_name || "Unassigned",
                 assigned_to: c.assigned_to || null,
+                resolved_by: c.resolved_by,
+                resolved_at: c.resolved_at,
                 unread: 0,
                 messages: messages.map(m => [
                     m[0],
@@ -422,7 +499,34 @@ function closeModal(id){document.getElementById(id).classList.remove('show')}
 function renderConversations(){const q=(document.getElementById('conversationSearch')?.value||'').toLowerCase(),p=document.getElementById('platformFilter')?.value||'all',s=document.getElementById('statusFilter')?.value||'all';const list=conversations.filter(c=>(c.name.toLowerCase().includes(q)||c.last.toLowerCase().includes(q))&&(p==='all'||c.platform===p)&&(s==='all'||c.status===s));document.getElementById('conversationList').innerHTML=list.length?list.map(c=>`<div class="conversation ${c.id===selectedId?'selected':''}" onclick="selectConversation(${c.id})"><div class="row-between"><strong>${c.name}</strong><span class="platform ${c.platform==='WhatsApp'?'wa':c.platform==='Messenger'?'ms':'ig'}">${c.platform}</span></div><p>${c.last}</p><div class="row-between" style="margin-top:8px"><span class="muted" style="font-size:10px">${c.agent}</span><span class="tag ${c.status==='Resolved'?'green':c.status==='Pending'?'orange':''}">${c.status}</span></div></div>`).join(''):'<div class="empty">No conversations found.</div>';if(conversations.some(c=>c.id===selectedId))renderChat()}
 function filterConversations(){renderConversations()}
 function selectConversation(id){selectedId=id;renderConversations()}
-function renderChat(){const c=conversations.find(x=>x.id===selectedId);if(!c)return;document.getElementById('chatAvatar').textContent=c.name.split(' ').map(x=>x[0]).join('').slice(0,2);document.getElementById('chatName').textContent=c.name;document.getElementById('chatChannel').textContent=c.platform;document.getElementById('detailName').textContent=c.name;document.getElementById('detailChannel').textContent=c.platform;document.getElementById('detailStatus').textContent=c.status;document.getElementById('detailStatus').className='tag '+(c.status==='Resolved'?'green':c.status==='Pending'?'orange':'');document.getElementById('assignedSelect').value=c.agent;document.getElementById('resolveBtn').textContent=c.status==='Resolved'?'Reopen':'Mark resolved';document.getElementById('chatBody').innerHTML=c.messages.map(m=>`<div class="bubble ${m[0]==='mine'?'mine':''}">${escapeHtml(m[1])}<small>${m[2]}</small></div>`).join('');const body=document.getElementById('chatBody');body.scrollTop=body.scrollHeight}
+
+function renderChat(){
+    const c = conversations.find(x => x.id === selectedId);
+    if(!c) return;
+
+    document.getElementById('chatAvatar').textContent = c.name.split(' ').map(x => x[0]).join('').slice(0,2);
+    document.getElementById('chatName').textContent = c.name;
+    document.getElementById('chatChannel').textContent = c.platform;
+    document.getElementById('detailName').textContent = c.name;
+    document.getElementById('detailChannel').textContent = c.platform;
+
+    const customerMessages = conversations
+        .filter(x => x.customer_id === c.customer_id)
+        .reduce((total, x) => total + x.messages.length, 0);
+
+    document.getElementById('detailTotalMessages').textContent = customerMessages;
+
+    document.getElementById('detailStatus').textContent = c.status;
+    document.getElementById('detailStatus').className = 'tag ' + (c.status === 'Resolved' ? 'green' : c.status === 'Pending' ? 'orange' : '');
+    document.getElementById('assignedSelect').value = c.assigned_to || 'Unassigned';    document.getElementById('resolveBtn').textContent = c.status === 'Resolved' ? 'Reopen' : 'Mark resolved';
+
+    document.getElementById('chatBody').innerHTML = c.messages.map(m =>
+        `<div class="bubble ${m[0] === 'mine' ? 'mine' : ''}">${escapeHtml(m[1])}<small>${m[2]}</small></div>`
+    ).join('');
+
+    const body = document.getElementById('chatBody');
+    body.scrollTop = body.scrollHeight;
+}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function sendReply() {
     const input = document.getElementById('replyInput');
@@ -435,7 +539,10 @@ async function sendReply() {
 
     const c = conversations.find(x => x.id === selectedId);
 
-    if (!c) return;
+    if (!c) {
+        notify('Please select a conversation');
+        return;
+    }
 
     if (c.platform !== 'WhatsApp') {
         notify('Only WhatsApp reply is connected currently');
@@ -474,7 +581,6 @@ async function sendReply() {
         }
 
         input.value = '';
-
         notify('WhatsApp message sent successfully');
 
         await loadManagerConversations();
@@ -490,7 +596,7 @@ async function toggleResolve() {
 
     if (!c) return;
 
-    const newStatus = c.status === 'Resolved' ? 'open' : 'closed';
+    const newStatus = c.status === 'closed' ? 'open' : 'closed';
 
     try {
         const response = await fetch(`/api/conversations/${c.id}/`, {
@@ -523,7 +629,41 @@ async function toggleResolve() {
     }
 }
 
-function assignCurrent(agent){const c=conversations.find(x=>x.id===selectedId);c.agent=agent;renderConversations();notify('Conversation assigned to '+agent)}
+async function assignCurrent(userId) {
+    const c = conversations.find(x => x.id === selectedId);
+    if (!c) return;
+
+    const assignedTo = userId === 'Unassigned' ? null : Number(userId);
+
+    try {
+        const response = await fetch(`/api/conversations/${c.id}/`, {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector(
+                    '#csrf-form input[name=csrfmiddlewaretoken]'
+                ).value
+            },
+            body: JSON.stringify({
+                assigned_to: assignedTo
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(JSON.stringify(data));
+        }
+
+        await loadManagerConversations();
+        notify('Conversation assigned successfully');
+
+    } catch (error) {
+        console.error('Assignment error:', error);
+        notify(error.message);
+    }
+}
 function saveAssignment(){const id=Number(document.getElementById('assignCustomer').value),agent=document.getElementById('assignAgent').value;const c=conversations.find(x=>x.id===id);c.agent=agent;closeModal('assignModal');notify(c.name+' assigned to '+agent);renderConversations()}
 function renderContacts() {
     const q = (document.getElementById('contactSearch')?.value || '').toLowerCase();
@@ -744,6 +884,21 @@ async function renderTeam() {
         });
 
         document.getElementById('teamCount').textContent = team.length;
+
+        const assignedSelect = document.getElementById('assignedSelect');
+        const assignAgentSelect = document.getElementById('assignAgent');
+
+        const memberOptions = members
+            .filter(member => member.role === 'staff')
+            .map(member =>
+                `<option value="${member.user}">${escapeHtml(member.username)}</option>`
+            )
+
+        assignedSelect.innerHTML =
+            '<option value="Unassigned">Unassigned</option>' + memberOptions;
+
+        assignAgentSelect.innerHTML =
+            '<option value="Unassigned">Unassigned</option>' + memberOptions;
 
         document.getElementById('teamBody').innerHTML =
             members.map((member, index) => {

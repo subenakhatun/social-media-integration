@@ -122,12 +122,18 @@ async function loadMyConversations() {
         conversations = allConversations.map(c => ({
             id: c.id,
             name: c.customer_name,
-            handle: '',
+            handle: c.customer_phone || '',
             platform: c.platform_name,
-            last: 'No messages yet',
+            last: c.messages?.length
+                ? c.messages[c.messages.length - 1].content
+                : 'No messages yet',
             status: c.status === 'closed' ? 'Resolved' : 'Open',
             agent: c.assigned_to_name || 'Unassigned',
-            messages: []
+            messages: (c.messages || []).map(m => [
+                m.direction === 'outgoing' ? 'mine' : 'them',
+                m.content,
+                m.created_at || ''
+            ])
         }));
 
         renderConversations();
@@ -202,7 +208,26 @@ function renderConversations() {
 }
 
 function selectConversation(id){selectedId=id;renderConversations()}
-function renderChat(){let c=conversations.find(x=>x.id===selectedId);if(!c)return;document.getElementById('chatAvatar').textContent=c.name.split(' ').map(x=>x[0]).join('').slice(0,2);document.getElementById('chatName').textContent=c.name;document.getElementById('chatChannel').textContent=c.platform;document.getElementById('detailName').textContent=c.name;document.getElementById('detailChannel').textContent=c.platform;document.getElementById('detailStatus').textContent=c.status;document.getElementById('detailStatus').className='tag '+(c.status==='Resolved'?'green':c.status==='Pending'?'orange':'');document.getElementById('detailAgent').textContent=c.agent;document.getElementById('detailHandle').textContent=c.handle;
+
+function renderChat() {
+    let c = conversations.find(x => x.id === selectedId);
+    if (!c) return;
+
+    document.getElementById('chatAvatar').textContent =
+        c.name.split(' ').map(x => x[0]).join('').slice(0, 2);
+
+    document.getElementById('chatName').textContent = c.name;
+    document.getElementById('chatChannel').textContent = c.platform;
+    document.getElementById('detailName').textContent = c.name;
+    document.getElementById('detailChannel').textContent = c.platform;
+    document.getElementById('detailStatus').textContent = c.status;
+
+    document.getElementById('detailStatus').className =
+        'tag ' + (c.status === 'Resolved' ? 'green' : c.status === 'Pending' ? 'orange' : '');
+
+    document.getElementById('detailAgent').textContent = c.agent;
+    document.getElementById('detailHandle').textContent = c.handle;
+
     const resolveBtn = document.getElementById('resolveBtn');
 
     resolveBtn.textContent = c.status === 'Resolved'
@@ -211,8 +236,84 @@ function renderChat(){let c=conversations.find(x=>x.id===selectedId);if(!c)retur
 
     resolveBtn.disabled = c.status === 'Resolved';
     resolveBtn.style.opacity = c.status === 'Resolved' ? '0.5' : '1';
-    b.scrollTop=b.scrollHeight}
-function sendReply(){let i=document.getElementById('replyInput'),v=i.value.trim();if(!v){notify('Write a message first');return}let c=conversations.find(x=>x.id===selectedId);c.messages.push(['mine',v,'Just now']);c.last='You: '+v;i.value='';activityRows.unshift(['Replied to customer',c.name,c.platform,'Just now','Sent']);renderChat();renderConversations();renderActivity();notify('Demo reply added. Backend/API connection is not active yet.')}
+
+    const chatBody = document.getElementById('chatBody');
+
+    chatBody.innerHTML = '';
+
+    (c.messages || []).forEach(m => {
+        const bubble = document.createElement('div');
+        bubble.className = 'message ' + m[0];
+        bubble.textContent = m[1];
+        chatBody.appendChild(bubble);
+    });
+
+    chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+
+async function sendReply() {
+    const input = document.getElementById('replyInput');
+    const value = input.value.trim();
+
+    if (!value) {
+        notify('Write a message first');
+        return;
+    }
+
+    const c = conversations.find(x => x.id === selectedId);
+
+    if (!c) {
+        notify('Please select a conversation');
+        return;
+    }
+
+    if (c.platform !== 'WhatsApp') {
+        notify('Only WhatsApp reply is connected currently');
+        return;
+    }
+
+    if (!c.handle) {
+        notify('Customer phone number not found');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/send-whatsapp/', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector(
+                    '#csrf-form input[name=csrfmiddlewaretoken]'
+                ).value
+            },
+            body: JSON.stringify({
+                to: c.handle,
+                message: value
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                typeof data.error === 'string'
+                    ? data.error
+                    : JSON.stringify(data)
+            );
+        }
+
+        input.value = '';
+        notify('WhatsApp message sent successfully');
+
+        await loadMyConversations();
+
+    } catch (error) {
+        console.error('Reply error:', error);
+        notify(error.message);
+    }
+}
 function toggleResolve(){let c=conversations.find(x=>x.id===selectedId);c.status=c.status==='Resolved'?'Open':'Resolved';activityRows.unshift([c.status==='Resolved'?'Resolved conversation':'Reopened conversation',c.name,c.platform,'Just now',c.status]);renderChat();renderConversations();renderActivity();notify('Conversation status updated in demo')}
 function renderContacts(){let q=(document.getElementById('contactSearch')?.value||'').toLowerCase(),p=document.getElementById('contactPlatform')?.value||'all';let rows=conversations.filter(c=>(c.name.toLowerCase().includes(q)||c.handle.toLowerCase().includes(q))&&(p==='all'||c.platform===p));document.getElementById('contactsBody').innerHTML=rows.map(c=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.handle)}</td><td><span class="platform ${c.platform==='WhatsApp'?'wa':c.platform==='Messenger'?'ms':'ig'}">${c.platform}</span></td><td>${c.messages.length}</td><td>${c.status==='Resolved'?'Yesterday':'Today'}</td><td><button class="btn small" onclick="openChat(${c.id})">Open chat</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No contacts found.</td></tr>'}
 function openChat(id){selectedId=id;showView('inbox')}

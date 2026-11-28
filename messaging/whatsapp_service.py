@@ -42,3 +42,35 @@ def send_whatsapp_message(to, message=None):
     )
 
     return response.json()
+
+
+
+def send_messenger_message(psid, message):
+
+    url = "https://graph.facebook.com/v27.0/me/messages"
+
+    headers = {
+        "Authorization": f"Bearer {settings.MESSENGER_PAGE_ACCESS_TOKEN}",
+        "Content-Type": "application/json",
+    }
+
+    payload = {
+        "recipient": {
+            "id": psid
+        },
+        "messaging_type": "RESPONSE",
+        "message": {
+            "text": message
+        }
+    }
+
+    print("Messenger Payload:", payload)
+
+    response = requests.post(
+        url,
+        headers=headers,
+        json=payload,
+        timeout=30
+    )
+
+    return response.json()

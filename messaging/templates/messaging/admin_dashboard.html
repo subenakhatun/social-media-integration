@@ -167,11 +167,37 @@ th{color:var(--muted);font-weight:500}
 <section class="view active" id="view-dashboard">
 <div class="content">
     <div class="grid">
-        <div class="card"><div class="stat-icon">✉️</div><div class="stat-title">Total Messages</div><div class="stat-number">248</div><div class="small muted">Across all platforms</div></div>
-        <div class="card"><div class="stat-icon">🔵</div><div class="stat-title">Unread Messages</div><div class="stat-number">12</div><div class="small muted">Need your attention</div></div>
-        <div class="card"><div class="stat-icon">👥</div><div class="stat-title">Total Contacts</div><div class="stat-number">86</div><div class="small muted">All customers</div></div>
-        <div class="card"><div class="stat-icon">🟢</div><div class="stat-title">Open Conversations</div><div class="stat-number">10</div><div class="small muted">Currently active</div></div>
+
+        <div class="card">
+            <div class="stat-icon">✉️</div>
+            <div class="stat-title">Total Messages</div>
+            <div class="stat-number" id="totalMessages">0</div>
+            <div class="small muted">Across all platforms</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-icon">🔵</div>
+            <div class="stat-title">Unread Messages</div>
+            <div class="stat-number" id="unreadMessages">0</div>
+            <div class="small muted">Need your attention</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-title">Total Contacts</div>
+            <div class="stat-number" id="totalContacts">0</div>
+            <div class="small muted">All customers</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-icon">🟢</div>
+            <div class="stat-title">Open Conversations</div>
+            <div class="stat-number" id="openConversations">0</div>
+            <div class="small muted">Currently active</div>
+        </div>
+
     </div>
+
     <div class="two-col">
         <div class="card">
             <div class="section-title">Recent Conversations</div>
@@ -221,9 +247,24 @@ th{color:var(--muted);font-weight:500}
         </div>
         <div class="messages" id="messageList"></div>
         <form class="composer" id="replyForm">
-            <input id="replyInput" placeholder="Type your message here..." autocomplete="off">
+
+            <select id="whatsappRecipient"
+                style="max-width:220px;min-width:150px;background:#192947;
+                border:1px solid var(--border);border-radius:9px;
+                padding:10px;color:white;">
+
+                <option value="">Select Recipient</option>
+
+            </select>
+
+            <input id="replyInput"
+                placeholder="Type your message here..."
+                autocomplete="off">
+
             <button type="submit">Send ➤</button>
+
         </form>
+
     </div>
 </div>
 </section>
@@ -247,7 +288,31 @@ th{color:var(--muted);font-weight:500}
 <div class="content">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
         <div><h2 class="section-title">Team Members</h2><p class="muted small">Manage your support team</p></div>
-        <button class="btn primary" id="addMemberBtn">+ Add Member</button>
+        
+
+        <button class="btn primary" id="addMemberBtn">
+            + Add Member
+        </button>
+
+        <div id="addMemberForm" style="display:none; margin:20px 0; padding:20px; background:#172238; border-radius:12px;">
+            <h3>Add New Team Member</h3>
+
+            <input id="newUsername" placeholder="Username" style="display:block; margin:10px 0; padding:10px; width:100%;">
+
+            <input id="newEmail" type="email" placeholder="Email" style="display:block; margin:10px 0; padding:10px; width:100%;">
+
+            <input id="newPassword" type="password" placeholder="Password" style="display:block; margin:10px 0; padding:10px; width:100%;">
+
+            <select id="newRole" style="display:block; margin:10px 0; padding:10px; width:100%;">
+                <option value="staff">Staff</option>
+                <option value="manager">Manager</option>
+            </select>
+
+            <button class="btn primary" id="saveMemberBtn">Save Member</button>
+            <button class="btn" id="cancelMemberBtn">Cancel</button>
+        </div>
+    
+    
     </div>
     <div class="member-grid" id="memberGrid"></div>
 </div>
@@ -290,6 +355,29 @@ async function loadTeamMembers() {
 
         const members = await response.json();
 
+        // Database members for Team Members section
+        team = members.map(member => ({
+            id: member.id,
+            user: member.user,
+            username: member.username,
+            email: member.email,
+            name: member.username,
+            role: member.role === "admin"
+                ? "Administrator"
+                : member.role === "manager"
+                ? "Manager"
+                : "Support Agent",
+            initial: member.username.charAt(0).toUpperCase(),
+            availability: member.availability === "online"
+                ? "Online"
+                : member.availability === "away"
+                ? "Away"
+                : "Offline"
+        }));
+
+        renderTeam();
+
+        // Preserve assignment dropdown
         const select = $("assignmentSelect");
 
         select.innerHTML = '<option value="">Unassigned</option>';
@@ -309,6 +397,62 @@ async function loadTeamMembers() {
         console.error("Team loading error:", error);
     }
 }
+
+
+async function loadWhatsAppRecipients() {
+    try {
+        const response = await fetch(
+            "/api/whatsapp-recipients/",
+            { credentials: "same-origin" }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not load recipients");
+        }
+
+        const recipients = await response.json();
+
+        const select = $("whatsappRecipient");
+
+        select.innerHTML = '<option value="">Select Recipient</option>';
+
+        // Meta Test Recipients Group
+        const testGroup = document.createElement("optgroup");
+        testGroup.label = "Meta Test Recipients";
+
+        // Customers Group
+        const customerGroup = document.createElement("optgroup");
+        customerGroup.label = "Customers";
+
+        recipients.forEach(item => {
+            const option = document.createElement("option");
+
+            option.value = item.phone;
+            option.textContent = `${item.name} (${item.phone})`;
+
+            if (item.type === "test") {
+                testGroup.appendChild(option);
+            } else if (item.type === "customer") {
+                customerGroup.appendChild(option);
+            }
+        });
+
+        if (testGroup.children.length > 0) {
+            select.appendChild(testGroup);
+        }
+
+        if (customerGroup.children.length > 0) {
+            select.appendChild(customerGroup);
+        }
+
+        select.dataset.loaded = "true";
+
+    } catch (error) {
+        console.error("Recipient loading error:", error);
+    }
+}
+
+
 async function loadConversations() {
     try {
         let url = '/api/conversations/?page_size=100';
@@ -360,9 +504,25 @@ async function loadConversations() {
                         hour: '2-digit',
                         minute: '2-digit'
                     })
-                    : ''
+                    : '',
+                is_read: m.is_read
             }))
         }));
+
+        // Update Total Messages count
+        const totalMessageCount = conversations.reduce(
+            (total, conversation) => total + conversation.messages.length,
+            0
+        );
+
+        $("totalMessages").textContent = totalMessageCount;
+        const unreadMessageCount = conversations.reduce(
+            (total, conversation) =>
+                total + conversation.messages.filter(m => !m.is_read).length,
+            0
+        );
+
+        $("unreadMessages").textContent = unreadMessageCount;
 
         selectedId = conversations.length
             ? conversations[0].id
@@ -378,11 +538,7 @@ async function loadConversations() {
 }
 
 
-const team = [
- {name:"Admin",role:"Administrator",initial:"A"},
- {name:"Support Staff 1",role:"Support Agent",initial:"S"},
- {name:"Support Staff 2",role:"Support Agent",initial:"S"}
-];
+let team = [];
 
 let selectedId = 1;
 let platformFilter = "all";
@@ -475,6 +631,15 @@ function renderChat(){
  $("chatAvatar").textContent=c.initial;
  $("chatName").textContent=c.name;
  $("chatPlatform").textContent=c.platform+(c.phone?" · "+c.phone:"");
+ const recipientSelect = $("whatsappRecipient");
+
+if (c.phone) {
+    const normalizedPhone = c.phone
+        .replace(/[\s+-]/g, "")
+        .replace(/^0/, "880");
+
+    recipientSelect.value = normalizedPhone;
+}
  $("closeConversation").textContent=c.status==="open"?"Close Conversation":"Reopen Conversation";
  $("assignmentSelect").value = c.assigned_to || "";
  $("messageList").innerHTML='<div class="day">Conversation History</div>';
@@ -502,30 +667,34 @@ $("globalSearch").addEventListener("input",e=>{
 
 
 $("replyForm").addEventListener("submit", async e => {
+
     e.preventDefault();
 
     const text = $("replyInput").value.trim();
-    if (!text) return;
+    const recipient = $("whatsappRecipient").value;
 
-    const c = conversations.find(x => x.id === selectedId);
-
-    if (!c || !c.phone) {
-        alert("Customer phone number not found.");
+    if (!recipient) {
+        alert("Please select a recipient.");
         return;
     }
 
+    if (!text) return;
+
     try {
+
         const response = await fetch("/api/send-whatsapp/", {
             method: "POST",
             credentials: "same-origin",
+
             headers: {
                 "Content-Type": "application/json",
                 "X-CSRFToken": document.querySelector(
                     "#csrf-form input[name=csrfmiddlewaretoken]"
                 ).value
             },
+
             body: JSON.stringify({
-                to: c.phone,
+                to: recipient,
                 message: text
             })
         });
@@ -533,7 +702,6 @@ $("replyForm").addEventListener("submit", async e => {
         const data = await response.json();
 
         if (!response.ok) {
-            console.log("WhatsApp API Error:", data);
             alert(JSON.stringify(data, null, 2));
             return;
         }
@@ -541,12 +709,15 @@ $("replyForm").addEventListener("submit", async e => {
         $("replyInput").value = "";
 
         await loadConversations();
+        await loadWhatsAppRecipients();
 
         alert("WhatsApp message sent successfully!");
 
     } catch (error) {
-        console.error("WhatsApp reply error:", error);
+
+        console.error("WhatsApp sending error:", error);
         alert(error.message);
+
     }
 });
 
@@ -640,12 +811,139 @@ function renderContacts(){
  `).join("")||'<tr><td colspan="5" class="empty">No contacts found</td></tr>';
 }
 
-function renderTeam(){
- $("memberGrid").innerHTML=team.map(m=>`
- <div class="card member-card"><div class="avatar">${m.initial}</div>
- <b>${escapeHTML(m.name)}</b><p class="muted small" style="margin-top:7px">${escapeHTML(m.role)}</p>
- <span class="status-pill" style="margin-top:12px">Active</span></div>
- `).join("");
+function renderTeam() {
+    $("memberGrid").innerHTML = team.map(m => `
+        <div class="card member-card">
+            <div class="avatar">${escapeHTML(m.initial)}</div>
+
+            <b>${escapeHTML(m.name)}</b>
+
+            <p class="muted small" style="margin-top:7px">
+                ${escapeHTML(m.role)}
+            </p>
+
+            <p class="muted small">
+                ${escapeHTML(m.email || "No email")}
+            </p>
+
+            <span class="status-pill" style="margin-top:12px">
+                ${escapeHTML(m.availability)}
+            </span>
+
+            <div style="display:flex; gap:8px; margin-top:15px">
+                <button class="btn" onclick="editMember(${m.id})">
+                    Edit
+                </button>
+
+                <button class="btn" style="color:#ff6b6b"
+                    onclick="deleteMember(${m.id})">
+                    Delete
+                </button>
+            </div>
+        </div>
+    `).join("");
+}
+
+async function editMember(id) {
+    const member = team.find(m => m.id === id);
+    if (!member) return;
+
+    const username = prompt("Username:", member.username);
+    if (username === null) return;
+
+    const email = prompt("Email:", member.email || "");
+    if (email === null) return;
+
+    const role = prompt(
+        "Role লিখো: staff অথবা manager",
+        member.roleValue
+    );
+    if (role === null) return;
+
+    if (!username.trim() || !["staff", "manager"].includes(role)) {
+        alert("Invalid username or role.");
+        return;
+    }
+
+    const password = prompt("New password (পরিবর্তন না করলে খালি রাখো):");
+    if (password === null) return;
+
+    const csrfToken = document.cookie
+        .split("; ")
+        .find(row => row.startsWith("csrftoken="))
+        ?.split("=")[1];
+
+    const body = {
+        username: username.trim(),
+        email: email.trim(),
+        role: role
+    };
+
+    if (password.trim()) {
+        body.password = password;
+    }
+
+    try {
+        const response = await fetch(`/api/team-members/${id}/`, {
+            method: "PATCH",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken || ""
+            },
+            body: JSON.stringify(body)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(JSON.stringify(data));
+        }
+
+        alert("Member updated successfully!");
+        await loadTeamMembers();
+
+    } catch (error) {
+        console.error("Edit Member Error:", error);
+        alert("Update failed: " + error.message);
+    }
+}
+
+
+async function deleteMember(id) {
+    const member = team.find(m => m.id === id);
+    if (!member) return;
+
+    if (!confirm(`Are you sure you want to delete ${member.username}?`)) {
+        return;
+    }
+
+    const csrfToken = document.cookie
+        .split("; ")
+        .find(row => row.startsWith("csrftoken="))
+        ?.split("=")[1];
+
+    try {
+        const response = await fetch(`/api/team-members/${id}/`, {
+            method: "DELETE",
+            credentials: "same-origin",
+            headers: {
+                "X-CSRFToken": csrfToken || ""
+            }
+        });
+
+        if (!response.ok) {
+            const data = await response.json();
+            throw new Error(JSON.stringify(data));
+        }
+
+        alert("Member deleted successfully!");
+        await loadTeamMembers();
+
+    } catch (error) {
+        console.error("Delete Member Error:", error);
+        alert("Delete failed: " + error.message);
+    }
 }
 
 $("addContactBtn").addEventListener("click",()=>{
@@ -657,12 +955,67 @@ $("addContactBtn").addEventListener("click",()=>{
  alert("Demo contact added. Database saving will be connected later.");
 });
 
-$("addMemberBtn").addEventListener("click",()=>{
- const name=prompt("Enter staff member name:");
- if(!name||!name.trim())return;
- team.push({name:name.trim(),role:"Support Agent",initial:name.trim()[0].toUpperCase()});
- renderTeam();
- alert("Demo staff member added. Real staff account creation will be connected later.");
+$("addMemberBtn").addEventListener("click", () => {
+    $("addMemberForm").style.display = "block";
+});
+
+$("cancelMemberBtn").addEventListener("click", () => {
+    $("addMemberForm").style.display = "none";
+});
+
+$("saveMemberBtn").addEventListener("click", async () => {
+    const username = $("newUsername").value.trim();
+    const email = $("newEmail").value.trim();
+    const password = $("newPassword").value;
+    const role = $("newRole").value;
+
+    if (!username || !password) {
+        alert("Username and Password are required.");
+        return;
+    }
+
+    const csrfToken = document.cookie
+        .split("; ")
+        .find(row => row.startsWith("csrftoken="))
+        ?.split("=")[1];
+
+    try {
+        const response = await fetch("/api/team-members/", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken || ""
+            },
+            body: JSON.stringify({
+                username: username,
+                email: email,
+                password: password,
+                role: role
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(JSON.stringify(data));
+        }
+
+        alert("Team member created successfully!");
+
+        $("newUsername").value = "";
+        $("newEmail").value = "";
+        $("newPassword").value = "";
+        $("newRole").value = "staff";
+
+        $("addMemberForm").style.display = "none";
+
+        await loadTeamMembers();
+
+    } catch (error) {
+        console.error("Add Member Error:", error);
+        alert("Could not create member: " + error.message);
+    }
 });
 
 $("saveSettings").addEventListener("click",()=>{
@@ -703,6 +1056,7 @@ function getCookie(name) {
 loadConversations();
 loadTeamMembers();
 renderTeam();
+loadWhatsAppRecipients();
 </script>
 </body>
 </html>

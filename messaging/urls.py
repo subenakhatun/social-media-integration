@@ -10,12 +10,14 @@ from .views import (
     TeamMemberViewSet,
     CustomerRatingViewSet,
     send_whatsapp_api,
+    send_messenger_api,
     whatsapp_webhook_verify,
     messenger_webhook,
     login_view,
     dashboard_view,
     logout_view,
     MyAvailabilityView,
+    whatsapp_recipient_list,
     
 )
 
@@ -52,4 +54,13 @@ urlpatterns = [
         MyAvailabilityView.as_view(),
         name='my-availability'
     ),
+    path(
+        'send/messenger/',send_messenger_api,name='send_messenger_api'
+    ),
+    path(
+        'whatsapp-recipients/',
+        whatsapp_recipient_list,
+        name='whatsapp_recipient_list'
+    ),
+
 ] + router.urls

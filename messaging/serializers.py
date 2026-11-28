@@ -7,7 +7,8 @@ from .models import (
     Conversation,
     Message,
     UserProfile,
-    CustomerRating
+    CustomerRating,
+    WhatsAppTestRecipient
 )
 
 
@@ -18,6 +19,9 @@ class PlatformSerializer(serializers.ModelSerializer):
 
 
 class CustomerSerializer(serializers.ModelSerializer):
+    conversation_count = serializers.IntegerField(read_only=True)
+    total_messages = serializers.IntegerField(read_only=True)
+
     class Meta:
         model = Customer
         fields = '__all__'
@@ -141,17 +145,29 @@ class UserProfileSerializer(serializers.ModelSerializer):
         return value
 
     def create(self, validated_data):
-        user_data = validated_data.pop('user')
-        password = validated_data.pop('password')
+        user_data = validated_data.pop('user', {})
+        password = validated_data.pop('password', None)
+
+        if not password:
+            raise serializers.ValidationError({
+                'password': 'Password is required.'
+            })
+
+        username = user_data.get('username')
+
+        if not username:
+            raise serializers.ValidationError({
+                'username': 'Username is required.'
+            })
 
         user = User.objects.create_user(
-            username=user_data['username'],
+            username=username,
             email=user_data.get('email', ''),
             password=password
         )
 
-        profile = UserProfile.objects.get(user=user)
-        profile.role = validated_data['role']
+        profile = user.profile
+        profile.role = validated_data.get('role', 'staff')
         profile.save()
 
         return profile
@@ -188,6 +204,20 @@ class CustomerRatingSerializer(serializers.ModelSerializer):
             'customer',
             'rating',
             'feedback',
+            'created_at'
+        ]
+        read_only_fields = ['id', 'created_at']
+
+class WhatsAppTestRecipientSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = WhatsAppTestRecipient
+        fields = [
+            'id',
+            'name',
+            'phone',
+            'is_verified',
+            'is_active',
             'created_at'
         ]
         read_only_fields = ['id', 'created_at']
