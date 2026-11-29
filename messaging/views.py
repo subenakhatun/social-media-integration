@@ -5,7 +5,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from .pagination import ConversationPagination
 from .models import UserProfile
 from rest_framework.views import APIView
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, action
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Count
 from django.utils import timezone
@@ -13,7 +13,6 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from rest_framework.response import Response
-from rest_framework.decorators import action
 from rest_framework import status
 from .whatsapp_service import send_whatsapp_message,send_messenger_message
 from .permissions import IsAdmin, IsAuthenticatedStaff, CanManageTeam, IsAdminOrManager, get_user_role
@@ -41,7 +40,8 @@ from .serializers import (
     CustomerSerializer,
     ConversationSerializer,
     MessageSerializer,
-    CustomerRatingSerializer
+    CustomerRatingSerializer,
+    WorkspaceSettingSerializer
 )
 
 
@@ -82,7 +82,7 @@ class ConversationViewSet(viewsets.ModelViewSet):
         return queryset
 
     permission_classes = [IsAuthenticatedStaff]
-    http_method_names = ['get', 'patch', 'head', 'options']
+    http_method_names = ['get', 'patch', 'post', 'head', 'options']
 
     def get_permissions(self):
         if self.request.method == 'PATCH':
@@ -174,7 +174,19 @@ class ConversationViewSet(viewsets.ModelViewSet):
         return super().partial_update(request, *args, **kwargs)
    
 
+    @action(detail=True, methods=['post'], url_path='mark-read')
+    def mark_read(self, request, pk=None):
+        conversation = self.get_object()
 
+        updated_count = conversation.messages.filter(
+            message_type='incoming',
+            is_read=False
+        ).update(is_read=True)
+
+        return Response({
+            'success': True,
+            'marked_read': updated_count
+        })
     pagination_class = ConversationPagination
     filter_backends = [SearchFilter, DjangoFilterBackend, OrderingFilter]
 
@@ -453,6 +465,33 @@ def send_messenger_api(request):
         )
 
 
+
+@api_view(['GET'])
+@permission_classes([IsAdmin])
+def whatsapp_health_check(request):
+    from django.conf import settings
+
+    token_exists = bool(
+        getattr(settings, 'WHATSAPP_ACCESS_TOKEN', '')
+    )
+
+    phone_id_exists = bool(
+        getattr(settings, 'WHATSAPP_PHONE_NUMBER_ID', '')
+    )
+
+    webhook_token_exists = bool(
+        getattr(settings, 'WHATSAPP_WEBHOOK_VERIFY_TOKEN', '')
+    )
+
+    return Response({
+        'platform': 'WhatsApp',
+        'access_token_configured': token_exists,
+        'phone_number_id_configured': phone_id_exists,
+        'webhook_verify_token_configured': webhook_token_exists,
+        'configuration_complete': (
+            token_exists and phone_id_exists and webhook_token_exists
+        )
+    })
 
 
 
@@ -878,3 +917,39 @@ class MyAvailabilityView(APIView):
             "message": "Availability updated successfully.",
             "availability": profile.availability
         })
+
+
+class WorkspaceSettingView(APIView):
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        setting, created = WorkspaceSetting.objects.get_or_create(
+            pk=1,
+            defaults={'academy_name': 'SS Academy'}
+        )
+
+        serializer = WorkspaceSettingSerializer(setting)
+
+        return Response(serializer.data)
+
+    def patch(self, request):
+        setting, created = WorkspaceSetting.objects.get_or_create(
+            pk=1,
+            defaults={'academy_name': 'SS Academy'}
+        )
+
+        serializer = WorkspaceSettingSerializer(
+            setting,
+            data=request.data,
+            partial=True
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )

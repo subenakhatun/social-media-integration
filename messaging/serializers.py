@@ -8,7 +8,8 @@ from .models import (
     Message,
     UserProfile,
     CustomerRating,
-    WhatsAppTestRecipient
+    WhatsAppTestRecipient,
+    WorkspaceSetting
 )
 
 
@@ -221,3 +222,11 @@ class WhatsAppTestRecipientSerializer(serializers.ModelSerializer):
             'created_at'
         ]
         read_only_fields = ['id', 'created_at']
+
+
+class WorkspaceSettingSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = WorkspaceSetting
+        fields = ['id', 'academy_name', 'updated_at']
+        read_only_fields = ['id', 'updated_at']

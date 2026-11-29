@@ -231,3 +231,15 @@ class UserProfile(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.role}"
+
+
+class WorkspaceSetting(models.Model):
+    academy_name = models.CharField(
+        max_length=150,
+        default='SS Academy'
+    )
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.academy_name

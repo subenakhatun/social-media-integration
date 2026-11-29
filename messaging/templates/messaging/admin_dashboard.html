@@ -39,7 +39,7 @@ button{cursor:pointer}
 .searchbox{max-width:600px;width:65%;background:#1b2a49;border:1px solid var(--border);padding:12px 16px;border-radius:11px;display:flex;gap:10px}
 .searchbox input{background:none;border:0;outline:0;color:white;width:100%}
 .searchbox input::placeholder{color:var(--muted)}
-.admin{background:#1b2a49;padding:10px 15px;border-radius:25px;font-size:12px}
+.admin{background:#1b2a49;padding:10px 15px;border-radius:25px;font-size:12px;color: #ffffff;}
 .page-heading{padding:20px 26px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
 .page-heading h1{font-size:23px;margin-bottom:5px}
 .page-heading p{font-size:12px;color:var(--muted)}
@@ -115,6 +115,197 @@ th{color:var(--muted);font-weight:500}
  .inbox-layout{flex-direction:column}.conversation-panel{width:100%;min-height:300px}
  .chat-panel{min-height:480px}.two-col,.member-grid{grid-template-columns:1fr}
 }
+
+.searchbox {
+    position: relative;
+}
+
+.search-results {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    width: 100%;
+    background: #172238;
+    border: 1px solid #26344d;
+    border-radius: 10px;
+    z-index: 1000;
+    max-height: 300px;
+    overflow-y: auto;
+    color: #edf2ff;
+    padding: 6px;
+}
+
+.global-search-item {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    text-align: left;
+    padding: 10px;
+    background: transparent;
+    color: #edf2ff;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+.global-search-item:hover {
+    background: #26344d;
+}
+
+.global-search-item small {
+    color: #91a0ba;
+    margin-top: 4px;
+}
+
+.admin-dropdown {
+    position: relative;
+}
+
+.admin-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 190px;
+    background: #172238;
+    border: 1px solid #26344d;
+    border-radius: 10px;
+    padding: 10px;
+    z-index: 1000;
+}
+
+.admin-menu[hidden] {
+    display: none;
+}
+
+.admin-menu-user {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px;
+}
+
+.admin-menu-user small {
+    color: #91a0ba;
+}
+
+.admin-menu-divider {
+    border-top: 1px solid #26344d;
+    margin: 8px 0;
+}
+
+.admin-menu a {
+    display: block;
+    color: #edf2ff;
+    text-decoration: none;
+    padding: 9px;
+    border-radius: 6px;
+}
+
+.admin-menu a:hover {
+    background: #26344d;
+}
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.notification-btn {
+    position: relative;
+    background: transparent;
+    border: none;
+    color: #edf2ff;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 8px;
+}
+
+.notification-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: #ef4444;
+    color: white;
+    font-size: 10px;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notification-count[hidden] {
+    display: none;
+}
+
+.notification-panel {
+    position: absolute;
+    top: 75px;
+    right: 180px;
+    width: 320px;
+    max-height: 350px;
+    overflow-y: auto;
+    background: #172238;
+    border: 1px solid #26344d;
+    border-radius: 10px;
+    padding: 12px;
+    z-index: 2000;
+    color: #edf2ff;
+}
+
+.notification-panel[hidden] {
+    display: none;
+}
+
+.notification-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #26344d;
+}
+
+.notification-header button {
+    background: transparent;
+    border: none;
+    color: #edf2ff;
+    cursor: pointer;
+}
+
+.notification-list {
+    padding-top: 10px;
+}
+
+.notification-list p {
+    color: #91a0ba;
+    font-size: 13px;
+}
+
+.notification-item {
+    padding: 10px;
+    border-bottom: 1px solid #26344d;
+    cursor: pointer;
+}
+
+.notification-item strong {
+    display: block;
+    color: #edf2ff;
+    margin-bottom: 5px;
+}
+
+.notification-item p {
+    color: #cbd5e1;
+    font-size: 13px;
+    margin: 4px 0;
+    overflow-wrap: anywhere;
+}
+
+.notification-item small {
+    color: #91a0ba;
+    font-size: 11px;
+}
 </style>
 </head>
 
@@ -130,7 +321,11 @@ th{color:var(--muted);font-weight:500}
 
     <div class="nav-label">WORKSPACE</div>
     <button class="nav-item active" data-view="dashboard"><span>▦</span><span class="nav-text">Dashboard</span></button>
-    <button class="nav-item" data-view="inbox"><span>▣</span><span class="nav-text">Inbox</span><span class="nav-count">12</span></button>
+    <button class="nav-item" data-view="inbox">
+        <span>▣</span>
+        <span class="nav-text">Inbox</span>
+        <span class="nav-count" id="inboxUnreadCount" hidden>0</span>
+    </button>
     <button class="nav-item" data-view="contacts"><span>♟</span><span class="nav-text">Contacts</span></button>
 
     <div class="nav-label">MANAGEMENT</div>
@@ -148,10 +343,53 @@ th{color:var(--muted);font-weight:500}
 </aside>
 
 <main class="main">
-<header class="topbar">
-    <div class="searchbox">⌕ <input id="globalSearch" placeholder="Search customers... (Name or Phone)"></div>
-    <div class="admin">🔔 &nbsp; Admin ▾</div>
-</header>
+
+    <header class="topbar">
+        <div class="searchbox">
+            ⌕
+            <input
+                id="globalSearch"
+                type="text"
+                placeholder="Search customers... (Name or Phone)"
+                autocomplete="off"
+            >
+            <div id="globalSearchResults" class="search-results"></div>
+        </div>
+
+        <div id="notificationPanel" class="notification-panel" hidden>
+            <div class="notification-header">
+                <strong>Notifications</strong>
+                <button type="button" id="closeNotificationBtn">✕</button>
+            </div>
+
+            <div id="notificationList" class="notification-list">
+                <p>No new notifications.</p>
+            </div>
+        </div>
+        <div class="admin-dropdown">
+            <div class="topbar-actions">
+                <button type="button" id="notificationBtn" class="notification-btn">
+                    🔔
+                    <span id="notificationCount" class="notification-count" hidden>0</span>
+                </button>
+
+                <button type="button" id="adminDropdownBtn" class="admin">
+                    <span id="adminUsername">{{ request.user.username }}</span>
+                    ▾
+                </button>
+            </div>
+
+            <div id="adminDropdownMenu" class="admin-menu" hidden>
+                <div class="admin-menu-user">
+                    <strong>{{ request.user.username }}</strong>
+                    <small>Administrator</small>
+                </div>
+                <div class="admin-menu-divider"></div>
+                <a href="/api/logout/">Logout</a>
+            </div>
+        </div>
+    </header>
+
 
 <div class="page-heading">
     <div>
@@ -201,16 +439,31 @@ th{color:var(--muted);font-weight:500}
     <div class="two-col">
         <div class="card">
             <div class="section-title">Recent Conversations</div>
-            <div class="activity">🟢 &nbsp; <b>Subena</b> — WhatsApp <span class="muted"> · New message</span></div>
-            <div class="activity">🔵 &nbsp; <b>Rakib Hasan</b> — Messenger <span class="muted"> · Thank you!</span></div>
-            <div class="activity">📸 &nbsp; <b>Nusrat Jahan</b> — Instagram <span class="muted"> · Course inquiry</span></div>
-            <button class="btn primary" style="margin-top:15px" data-goto="inbox">Open Inbox →</button>
+
+            <div id="recentConversations">
+                <div class="activity">Loading conversations...</div>
+            </div>
+
+            <button class="btn primary" style="margin-top:15px" data-goto="inbox">
+                Open Inbox →
+            </button>
         </div>
         <div class="card">
             <div class="section-title">Platform Overview</div>
-            <div class="activity">🟢 WhatsApp <span class="muted"> — Connected in current project</span></div>
-            <div class="activity">🔵 Messenger <span class="muted"> — Integration pending</span></div>
-            <div class="activity">📸 Instagram <span class="muted"> — Integration pending</span></div>
+
+            <div id="platformOverview">
+                <div class="activity">🟢 WhatsApp
+                    <span class="muted"> — Connected</span>
+                </div>
+
+                <div class="activity">🔵 Messenger
+                    <span class="muted"> — Integration pending</span>
+                </div>
+
+                <div class="activity">📸 Instagram
+                    <span class="muted"> — Integration pending</span>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -453,6 +706,7 @@ async function loadWhatsAppRecipients() {
 }
 
 
+
 async function loadConversations() {
     try {
         let url = '/api/conversations/?page_size=100';
@@ -480,12 +734,14 @@ async function loadConversations() {
 
         conversations = allResults.map(c => ({
             id: c.id,
+            customer_id: c.customer,
             assigned_to: c.assigned_to || null,
             assigned_to_name: c.assigned_to_name || '',
             name: c.customer_name || 'Unknown customer',
             phone: c.customer_phone || '',
             platform: c.platform_name || 'Unknown',
             status: c.status,
+            created_at: c.created_at || null,
             unread: 0,
 
             initial: (c.customer_name || '?')
@@ -505,38 +761,201 @@ async function loadConversations() {
                         minute: '2-digit'
                     })
                     : '',
-                is_read: m.is_read
+
+                created_at: m.created_at || null,
+                is_read: m.is_read,
+                id: m.id
             }))
         }));
 
-        // Update Total Messages count
+        // 1. Total Messages
         const totalMessageCount = conversations.reduce(
-            (total, conversation) => total + conversation.messages.length,
+            (total, conversation) =>
+                total + conversation.messages.length,
             0
         );
 
         $("totalMessages").textContent = totalMessageCount;
+
+        // 2. Unread Messages
         const unreadMessageCount = conversations.reduce(
             (total, conversation) =>
-                total + conversation.messages.filter(m => !m.is_read).length,
+                total + conversation.messages.filter(
+                    m => m.direction === 'incoming' && !m.is_read
+                ).length,
             0
         );
 
         $("unreadMessages").textContent = unreadMessageCount;
 
-        selectedId = conversations.length
-            ? conversations[0].id
-            : null;
+        // 3. Total Contacts
+        const totalContactCount = new Set(
+            conversations.map(c => c.customer_id)
+        ).size;
 
-        renderInbox();
-        renderContacts();
+        $("totalContacts").textContent = totalContactCount;
 
+        // 4. Open Conversations
+        const openConversationCount = conversations.filter(
+            c => c.status === 'open'
+        ).length;
+
+        $("openConversations").textContent = openConversationCount;
+
+        // 5. Recent Conversations
+        const recentList = $("recentConversations");
+
+        const recentItems = [...conversations]
+            .sort((a, b) =>
+                new Date(
+                    b.messages[b.messages.length - 1]?.created_at ||
+                    b.created_at ||
+                    0
+                ) -
+                new Date(
+                    a.messages[a.messages.length - 1]?.created_at ||
+                    a.created_at ||
+                    0
+                )
+            )
+            .slice(0, 5);
+
+        recentList.innerHTML = "";
+
+        if (recentItems.length === 0) {
+            recentList.innerHTML =
+                '<div class="activity">No conversations yet.</div>';
+        } else {
+            recentItems.forEach(c => {
+                const item = document.createElement("div");
+                item.className = "activity";
+
+                const lastMessage = c.messages?.length
+                    ? c.messages[c.messages.length - 1].text
+                    : "No messages yet";
+
+                item.textContent =
+                    `${c.name} — ${c.platform} · ${lastMessage}`;
+
+                recentList.appendChild(item);
+            });
+        }
+        renderWhatsAppNotifications();
     } catch (error) {
         console.error('Conversation loading error:', error);
-        notify('Could not load conversations: ' + error.message);
     }
 }
 
+function renderWhatsAppNotifications() {
+    const notificationList = $("notificationList");
+    const notificationCount = $("notificationCount");
+    const inboxUnreadCount = $("inboxUnreadCount");
+
+    const unreadMessages = [];
+
+    conversations.forEach(c => {
+        if (c.platform.toLowerCase() !== "whatsapp") return;
+
+        c.messages.forEach(m => {
+            if (m.direction === "incoming" && !m.is_read) {
+                unreadMessages.push({
+                    id: m.id,
+                    conversationId: c.id,
+                    name: c.name,
+                    phone: c.phone,
+                    text: m.text
+                });
+            }
+        });
+    });
+
+    notificationCount.textContent = unreadMessages.length;
+    notificationCount.hidden = unreadMessages.length === 0;
+    inboxUnreadCount.textContent = unreadMessages.length;
+    inboxUnreadCount.hidden = unreadMessages.length === 0;
+
+    notificationList.innerHTML = "";
+
+    if (unreadMessages.length === 0) {
+        notificationList.textContent = "No new notifications.";
+        return;
+    }
+
+    unreadMessages.slice(-10).reverse().forEach(m => {
+        const item = document.createElement("div");
+        item.className = "notification-item";
+
+        const name = document.createElement("strong");
+        name.textContent = m.name;
+
+        const message = document.createElement("p");
+        message.textContent = m.text;
+
+        const phone = document.createElement("small");
+        phone.textContent = m.phone;
+
+        item.append(name, message, phone);
+
+        item.addEventListener("click", () => {
+            notificationPanel.hidden = true;
+
+            showView("inbox");
+
+            selectConversation(m.conversationId);
+        });
+
+        notificationList.appendChild(item);
+    });
+}
+
+async function loadPlatforms() {
+    try {
+        const response = await fetch('/api/platforms/', {
+            credentials: 'same-origin'
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to load platforms');
+        }
+
+        const data = await response.json();
+
+        const platforms = Array.isArray(data)
+            ? data
+            : (data.results || []);
+
+        const platformList = $("platformOverview");
+
+        platformList.innerHTML = "";
+
+        const platformIcons = {
+            whatsapp: "🟢",
+            messenger: "🔵",
+            instagram: "📸"
+        };
+
+        ["WhatsApp", "Messenger", "Instagram"].forEach(name => {
+            const platform = platforms.find(
+                p => p.name.toLowerCase() === name.toLowerCase()
+            );
+
+            const active = platform && platform.is_active;
+
+            const item = document.createElement("div");
+            item.className = "activity";
+
+            item.textContent =
+                `${platformIcons[name.toLowerCase()]} ${name} — ${active ? "Active" : "Inactive"}`;
+
+            platformList.appendChild(item);
+        });
+
+    } catch (error) {
+        console.error("Platform loading error:", error);
+        $("platformOverview").textContent =
+            "Unable to load platform status.";
+    }
+}
 
 let team = [];
 
@@ -618,11 +1037,37 @@ function renderInbox(){
  renderChat();
 }
 
-function selectConversation(id){
- selectedId=id;
- const c=conversations.find(x=>x.id===id);
- if(c)c.unread=0;
- renderInbox();
+async function selectConversation(id) {
+    selectedId = id;
+
+    const c = conversations.find(x => x.id === id);
+
+    if (c) {
+        c.unread = 0;
+    }
+
+    renderInbox();
+
+    try {
+        const response = await fetch(`/api/conversations/${id}/mark-read/`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        });
+
+        if (!response.ok) {
+            console.error('Mark as read failed:', await response.text());
+            return;
+        }
+
+        // Refresh notifications after marking messages as read
+        await loadConversations();
+
+    } catch (error) {
+        console.error('Mark as read error:', error);
+    }
 }
 
 function renderChat(){
@@ -659,12 +1104,97 @@ document.querySelectorAll(".status-btn").forEach(b=>{
  b.addEventListener("click",()=>{statusFilter=b.dataset.status;renderInbox()});
 });
 
-$("globalSearch").addEventListener("input",e=>{
- globalQuery=e.target.value;
- if($("view-inbox").classList.contains("active"))renderInbox();
- if($("view-contacts").classList.contains("active"))renderContacts();
+$("globalSearch").addEventListener("input", e => {
+    globalQuery = e.target.value;
+
+    if ($("view-inbox").classList.contains("active")) renderInbox();
+    if ($("view-contacts").classList.contains("active")) renderContacts();
+
+    renderGlobalSearchResults(globalQuery);
 });
 
+function renderGlobalSearchResults(query) {
+    const resultsBox = $("globalSearchResults");
+    resultsBox.innerHTML = "";
+
+    if (!query.trim()) {
+        resultsBox.style.display = "none";
+        return;
+    }
+
+    const q = query.toLowerCase();
+    const phoneQuery = q.replace(/\D/g, "");
+
+    // একই Customer-এর একাধিক Conversation থাকলে একটি দেখাবে
+    const uniqueCustomers = new Map();
+
+    conversations.forEach(c => {
+        const key = c.customer_id || c.phone || c.name;
+
+        if (!uniqueCustomers.has(key)) {
+            uniqueCustomers.set(key, c);
+        }
+    });
+
+    const matches = [...uniqueCustomers.values()]
+        .filter(c =>
+            c.name.toLowerCase().includes(q) ||
+            (phoneQuery && c.phone.replace(/\D/g, "").includes(phoneQuery))
+        )
+        .slice(0, 7);
+
+    if (!matches.length) {
+        resultsBox.textContent = "No customers found.";
+        resultsBox.style.display = "block";
+        return;
+    }
+
+    matches.forEach(c => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "global-search-item";
+
+        const name = document.createElement("strong");
+        name.textContent = c.name;
+
+        const phone = document.createElement("small");
+        phone.textContent = c.phone || "No phone number";
+
+        item.append(name, phone);
+
+        item.addEventListener("click", () => {
+            $("globalSearch").value = "";
+            globalQuery = "";
+            resultsBox.style.display = "none";
+
+            showView("inbox");
+            selectConversation(c.id);
+        });
+
+        resultsBox.appendChild(item);
+    });
+
+    resultsBox.style.display = "block";
+}
+
+// Admin dropdown
+const adminBtn = $("adminDropdownBtn");
+const adminMenu = $("adminDropdownMenu");
+
+adminBtn.addEventListener("click", e => {
+    e.stopPropagation();
+
+    adminMenu.hidden = !adminMenu.hidden;
+});
+
+document.addEventListener("click", e => {
+    if (
+        !adminBtn.contains(e.target) &&
+        !adminMenu.contains(e.target)
+    ) {
+        adminMenu.hidden = true;
+    }
+});
 
 $("replyForm").addEventListener("submit", async e => {
 
@@ -709,6 +1239,10 @@ $("replyForm").addEventListener("submit", async e => {
         $("replyInput").value = "";
 
         await loadConversations();
+
+        selectedId = id;
+        renderInbox();
+        
         await loadWhatsAppRecipients();
 
         alert("WhatsApp message sent successfully!");
@@ -1053,7 +1587,31 @@ function getCookie(name) {
 
     return cookieValue;
 }
+// Notification panel
+const notificationBtn = $("notificationBtn");
+const notificationPanel = $("notificationPanel");
+const closeNotificationBtn = $("closeNotificationBtn");
+
+notificationBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    notificationPanel.hidden = !notificationPanel.hidden;
+});
+
+closeNotificationBtn.addEventListener("click", () => {
+    notificationPanel.hidden = true;
+});
+
+document.addEventListener("click", e => {
+    if (
+        !notificationPanel.contains(e.target) &&
+        !notificationBtn.contains(e.target)
+    ) {
+        notificationPanel.hidden = true;
+    }
+});
 loadConversations();
+setInterval(loadConversations, 10000);
+loadPlatforms();
 loadTeamMembers();
 renderTeam();
 loadWhatsAppRecipients();
