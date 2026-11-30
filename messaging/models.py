@@ -185,6 +185,13 @@ class Message(models.Model):
 
     status = models.CharField(max_length=20,choices=MESSAGE_STATUS_CHOICES,default='sent')
     is_read = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='sent_messages'
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

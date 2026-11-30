@@ -188,6 +188,7 @@ class ConversationViewSet(viewsets.ModelViewSet):
             'success': True,
             'marked_read': updated_count
         })
+    
     pagination_class = ConversationPagination
     filter_backends = [SearchFilter, DjangoFilterBackend, OrderingFilter]
 
@@ -364,7 +365,8 @@ def send_whatsapp_api(request):
                 content_type='text' if message else 'template',
                 content=message if message else '[WhatsApp template: hello_world]',
                 external_message_id=message_id,
-                status='sent'
+                status='sent',
+                created_by=request.user
             )
             conversation.save()
 
@@ -444,7 +446,8 @@ def send_messenger_api(request):
                 content_type='text',
                 content=message,
                 external_message_id=result['message_id'],
-                status='sent'
+                status='sent',
+                created_by=request.user
             )
 
             conversation.save()

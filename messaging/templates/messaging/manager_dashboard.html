@@ -72,7 +72,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
   <div class="nav-label">WORKSPACE</div>
   <nav class="nav">
     <button class="active" data-view="dashboard"><span class="ico">▦</span><span class="nav-text">Dashboard</span></button>
-    <button data-view="inbox"><span class="ico">✉</span><span class="nav-text">All Conversations</span><span class="count" id="navUnread">8</span></button>
+    <button data-view="inbox"><span class="ico">✉</span><span class="nav-text">All Conversations</span><span class="count" id="navUnread" style="display:none"></span></button>
     <button data-view="contacts"><span class="ico">♙</span><span class="nav-text">Contacts</span></button>
     <button data-view="team"><span class="ico">♧</span><span class="nav-text">Team Members</span></button>
     <button data-view="performance"><span class="ico">◫</span><span class="nav-text">Team Performance</span></button>
@@ -116,30 +116,86 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
         <div class="card">
             <div class="stat-top">Customer satisfaction</div>
             <div class="stat-value" id="performanceSatisfactionRate">N/A</div>
-            <div class="muted">No ratings yet</div>
+            <div class="muted" id="satisfactionLabel">Loading ratings...</div>
         </div>
     </div>
 
 
 
   <div class="grid two-col">
-    <div class="card"><div class="row-between"><h3>Conversation Overview</h3><select class="field" style="min-width:120px" onchange="notify('Overview updated: '+this.value)"><option>This week</option><option>Today</option><option>This month</option></select></div>
-      <div class="bar-row"><div class="bar-label"><span>WhatsApp</span><strong>124</strong></div><div class="bar-track"><span style="width:78%"></span></div></div>
-      <div class="bar-row"><div class="bar-label"><span>Messenger</span><strong>76</strong></div><div class="bar-track"><span style="width:49%"></span></div></div>
-      <div class="bar-row"><div class="bar-label"><span>Instagram</span><strong>48</strong></div><div class="bar-track"><span style="width:31%"></span></div></div>
-      <div class="row-between muted" style="font-size:11px;margin-top:18px"><span>248 conversations total</span><span>Across 3 platforms</span></div>
+    
+    <div class="card">
+        <div class="row-between">
+            <h3>Conversation Overview</h3>
+
+            <select class="field"
+                    id="overviewPeriod"
+                    style="min-width:120px"
+                    onchange="loadConversationOverview(this.value)">
+                <option value="week">This week</option>
+                <option value="today">Today</option>
+                <option value="month">This month</option>
+            </select>
+        </div>
+
+        <div class="bar-row">
+            <div class="bar-label">
+                <span>WhatsApp</span>
+                <strong id="overviewWhatsApp">0</strong>
+            </div>
+            <div class="bar-track">
+                <span id="overviewWhatsAppBar" style="width:0%"></span>
+            </div>
+        </div>
+
+        <div class="bar-row">
+            <div class="bar-label">
+                <span>Messenger</span>
+                <strong id="overviewMessenger">0</strong>
+            </div>
+            <div class="bar-track">
+                <span id="overviewMessengerBar" style="width:0%"></span>
+            </div>
+        </div>
+
+        <div class="bar-row">
+            <div class="bar-label">
+                <span>Instagram</span>
+                <strong id="overviewInstagram">0</strong>
+            </div>
+            <div class="bar-track">
+                <span id="overviewInstagramBar" style="width:0%"></span>
+            </div>
+        </div>
+
+        <div class="row-between muted"
+            style="font-size:11px;margin-top:18px">
+            <span id="overviewTotal">0 conversations total</span>
+            <span id="overviewPlatformCount">Across 0 platforms</span>
+        </div>
     </div>
-    <div class="card"><h3>Team Snapshot</h3>
-      <div class="row-between"><div class="person"><div class="avatar">SA</div><div><strong>Sarah Ahmed</strong><div class="muted" style="font-size:11px">Support Agent</div></div></div><strong>92%</strong></div><div class="progress"><span style="width:92%"></span></div>
-      <div class="row-between"><div class="person"><div class="avatar">RK</div><div><strong>Rahim Khan</strong><div class="muted" style="font-size:11px">Support Agent</div></div></div><strong>84%</strong></div><div class="progress"><span style="width:84%"></span></div>
-      <div class="row-between"><div class="person"><div class="avatar">NJ</div><div><strong>Nusrat Jahan</strong><div class="muted" style="font-size:11px">Support Agent</div></div></div><strong>78%</strong></div><div class="progress"><span style="width:78%"></span></div>
-      <button class="btn small" style="margin-top:12px" onclick="showView('performance')">See team performance →</button>
+
+    <div class="card">
+        <h3>Team Snapshot</h3>
+
+        <div id="teamSnapshotList">
+            <div class="muted">Loading team data...</div>
+        </div>
+
+        <button class="btn small"
+                style="margin-top:12px"
+                onclick="showView('performance')">
+            See team performance →
+        </button>
     </div>
-    <div class="card"><h3>Recent Activity</h3><div class="activity">
-      <div class="activity-item"><span class="dot"></span><div><p><strong>Sarah Ahmed</strong> resolved a conversation</p><small>WhatsApp · 5 minutes ago</small></div></div>
-      <div class="activity-item"><span class="dot" style="background:var(--green)"></span><div><p><strong>Rahim Khan</strong> replied to a customer</p><small>Messenger · 18 minutes ago</small></div></div>
-      <div class="activity-item"><span class="dot" style="background:var(--orange)"></span><div><p>New conversation received</p><small>Instagram · 32 minutes ago</small></div></div>
-    </div></div>
+    <div class="card">
+        <h3>Recent Activity</h3>
+
+        <div class="activity" id="recentActivityList">
+            <div class="muted">Loading recent activity...</div>
+        </div>
+    </div>
+    
     <div class="card"><h3>Manager Quick Actions</h3><div style="display:grid;gap:10px">
       <button class="btn" onclick="showView('inbox')">✉ &nbsp; Review all conversations</button>
       <button class="btn" onclick="openModal('assignModal')">♧ &nbsp; Assign a conversation</button>
@@ -284,15 +340,107 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
 </section>
 
 
-<section class="view" id="view-reports">
-  <div class="page-head"><div><h1>Reports</h1><p>Conversation volume, response time and team activity summaries.</p></div><div class="actions"><button class="btn primary" onclick="exportReport()">Export report CSV</button></div></div>
-  <div class="grid three-col">
-    <div class="card"><div class="stat-top">Incoming conversations</div><div class="stat-value">248</div><div class="muted">Selected reporting period</div></div>
-    <div class="card"><div class="stat-top">Resolved conversations</div><div class="stat-value">212</div><div class="muted">85.5% resolution rate</div></div>
-    <div class="card"><div class="stat-top">Average response time</div><div class="stat-value">3m 12s</div><div class="muted">All channels</div></div>
-  </div>
-  <div class="grid two-col" style="margin-top:16px"><div class="card"><h3>Channel distribution</h3><div class="bar-row"><div class="bar-label"><span>WhatsApp</span><b>50%</b></div><div class="bar-track"><span style="width:50%"></span></div></div><div class="bar-row"><div class="bar-label"><span>Messenger</span><b>31%</b></div><div class="bar-track"><span style="width:31%"></span></div></div><div class="bar-row"><div class="bar-label"><span>Instagram</span><b>19%</b></div><div class="bar-track"><span style="width:19%"></span></div></div></div><div class="card"><h3>Manager notes</h3><p class="muted">Use this report to identify busy channels, follow up on pending conversations and balance team workload.</p><button class="btn" onclick="notify('Report summary prepared')">Prepare summary</button></div></div>
-</section>
+
+    <section class="view" id="view-reports">
+
+    <div class="page-head">
+        <div>
+        <h1>Reports</h1>
+        <p>Conversation volume, response time and team activity summaries.</p>
+        </div>
+
+        <div class="actions">
+        <select id="reportPeriod" onchange="loadReports()">
+            <option value="today">Today</option>
+            <option value="week" selected>This week</option>
+            <option value="month">This month</option>
+            <option value="all">All time</option>
+        </select>
+
+        <button class="btn primary" onclick="exportReport()">
+            Export report CSV
+        </button>
+        </div>
+    </div>
+
+    <div class="grid three-col">
+
+        <div class="card">
+        <div class="stat-top">Incoming conversations</div>
+        <div class="stat-value" id="reportIncomingCount">0</div>
+        <div class="muted">Selected reporting period</div>
+        </div>
+
+        <div class="card">
+        <div class="stat-top">Resolved conversations</div>
+        <div class="stat-value" id="reportResolvedCount">0</div>
+        <div class="muted" id="reportResolutionRate">0% resolution rate</div>
+        </div>
+
+        <div class="card">
+        <div class="stat-top">Average response time</div>
+        <div class="stat-value" id="reportAvgResponseTime">N/A</div>
+        <div class="muted">All channels</div>
+        </div>
+
+    </div>
+
+    <div class="grid two-col" style="margin-top:16px">
+
+        <div class="card">
+        <h3>Channel distribution</h3>
+
+        <div class="bar-row">
+            <div class="bar-label">
+            <span>WhatsApp</span>
+            <b id="reportWhatsappPercent">0%</b>
+            </div>
+            <div class="bar-track">
+            <span id="reportWhatsappBar" style="width:0%"></span>
+            </div>
+        </div>
+
+        <div class="bar-row">
+            <div class="bar-label">
+            <span>Messenger</span>
+            <b id="reportMessengerPercent">0%</b>
+            </div>
+            <div class="bar-track">
+            <span id="reportMessengerBar" style="width:0%"></span>
+            </div>
+        </div>
+
+        <div class="bar-row">
+            <div class="bar-label">
+            <span>Instagram</span>
+            <b id="reportInstagramPercent">0%</b>
+            </div>
+            <div class="bar-track">
+            <span id="reportInstagramBar" style="width:0%"></span>
+            </div>
+        </div>
+
+        </div>
+
+        <div class="card">
+        <h3>Manager notes</h3>
+
+        <p class="muted" id="reportManagerNotes">
+            Loading report summary...
+        </p>
+
+        <button class="btn" onclick="prepareReportSummary()">
+            Prepare summary
+        </button>
+
+        <div class="muted" id="reportSummaryResult"
+            style="margin-top:12px"></div>
+        </div>
+
+    </div>
+
+    </section>
+
 
 <section class="view" id="view-profile">
   <div class="page-head"><div><h1>My Profile</h1><p>View and update your manager profile information.</p></div></div>
@@ -445,17 +593,42 @@ async function loadManagerConversations() {
         conversations.length = 0;
 
         allConversations.forEach(c => {
-            const messages = (c.messages || []).map(m => [
-                m.sender === "agent" ? "mine" : "them",
-                m.content || m.message || "",
-                m.created_at
-                    ? new Date(m.created_at).toLocaleString()
-                    : ""
-            ]);
+       const messages = (c.messages || []).map(m => [
+            m.message_type === "outgoing" ? "mine" : "them",
+            m.content || m.message || "",
+            m.created_at
+                ? new Date(m.created_at).toLocaleString()
+                : "",
+            m.created_at || null,
+            m.created_by_name || "",
+            m.is_read
+        ]);
 
+        if (c.id === 5) {
+            console.log("Conversation 5 messages:", (c.messages || []).map(m => ({
+                id: m.id,
+                message_type: m.message_type,
+                content: m.content,
+                is_read: m.is_read
+            })));
+        }
+
+        const unreadCount = (c.messages || []).filter(m =>
+            m.message_type === "incoming" &&
+            m.is_read === false
+        ).length;
+
+        console.log(
+            "Conversation:", c.id,
+            "Unread messages:",
+            (c.messages || []).filter(m =>
+                m.message_type === "incoming" && m.is_read === false
+            )
+        );
             conversations.push({
                 id: c.id,
                 customer_id: c.customer,
+                created_at: c.created_at,
                 name: c.customer_name || "Unknown customer",
                 phone: c.customer_phone || "",
                 updated_at: c.updated_at,
@@ -467,39 +640,268 @@ async function loadManagerConversations() {
                 agent: c.assigned_to_name || "Unassigned",
                 assigned_to: c.assigned_to || null,
                 resolved_by: c.resolved_by,
+                resolved_by_name: c.resolved_by_name || "",
                 resolved_at: c.resolved_at,
-                unread: 0,
-                messages: messages.map(m => [
-                    m[0],
-                    m[1],
-                    m[2]
-                ])
+                unread: unreadCount,
+                messages: messages
             });
         });
 
         selectedId = conversations.length
             ? conversations[0].id
             : null;
-
+        
+            updateNavUnread();
         renderConversations();
         renderContacts();
-
+        renderRecentActivity();
+        loadConversationOverview(
+            document.getElementById('overviewPeriod').value
+        );
+        loadReports();
     } catch (error) {
         console.error("Manager conversation loading error:", error);
         notify("Could not load conversations");
     }
 }
 
+function renderRecentActivity() {
+    const container = document.getElementById('recentActivityList');
+
+    if (!container) return;
+
+    const activities = [];
+
+    conversations.forEach(c => {
+        const platform = c.platform || 'Unknown';
+
+        if (c.created_at) {
+            activities.push({
+                title: 'New conversation received',
+                platform: platform,
+                date: new Date(c.created_at),
+                color: 'var(--orange)'
+            });
+        }
+
+        (c.messages || []).forEach(message => {
+            if (!message[3]) return;
+
+            const outgoing = message[0] === 'mine';
+
+            activities.push({
+                title: outgoing
+                    ? ((message[4] && message[4].trim())
+                        ? message[4] + ' replied to a customer'
+                        : 'Team member replied to a customer')
+                    : 'Customer sent a message',
+                platform: platform,
+                date: new Date(message[3]),
+                color: outgoing
+                    ? 'var(--green)'
+                    : 'var(--orange)'
+            });
+        });
+
+        if (c.resolved_at) {
+            activities.push({
+                title: (c.resolved_by_name || 'A team member') +
+                    ' resolved a conversation',
+                platform: platform,
+                date: new Date(c.resolved_at),
+                color: 'var(--green)'
+            });
+        }
+    });
+
+    const recent = activities
+        .filter(a =>
+            !isNaN(a.date.getTime()) &&
+            a.date <= new Date()
+        )
+        .sort((a, b) => b.date - a.date)
+        .slice(0, 5);
+
+    function timeAgo(date) {
+        const seconds = Math.floor(
+            (Date.now() - date.getTime()) / 1000
+        );
+
+        if (seconds < 60) return 'Just now';
+        if (seconds < 3600)
+            return Math.floor(seconds / 60) + ' minutes ago';
+        if (seconds < 86400)
+            return Math.floor(seconds / 3600) + ' hours ago';
+
+        return Math.floor(seconds / 86400) + ' days ago';
+    }
+
+    container.innerHTML = recent.length
+        ? recent.map(a => `
+            <div class="activity-item">
+                <span class="dot"
+                    style="background:${a.color}"></span>
+                <div>
+                    <p><strong>${escapeHtml(a.title)}</strong></p>
+                    <small>
+                        ${escapeHtml(a.platform)} · ${timeAgo(a.date)}
+                    </small>
+                </div>
+            </div>
+        `).join('')
+        : '<div class="muted">No recent activity found.</div>';
+}
+function loadConversationOverview(period = 'week') {
+    const now = new Date();
+    let startDate = new Date(now);
+
+    if (period === 'today') {
+        startDate.setHours(0, 0, 0, 0);
+
+    } else if (period === 'week') {
+        const day = startDate.getDay();
+        const difference = day === 0 ? 6 : day - 1;
+
+        startDate.setDate(startDate.getDate() - difference);
+        startDate.setHours(0, 0, 0, 0);
+
+    } else if (period === 'month') {
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    }
+
+    const counts = {
+        WhatsApp: 0,
+        Messenger: 0,
+        Instagram: 0
+    };
+
+    conversations.forEach(conversation => {
+        const platform = String(conversation.platform).toLowerCase();
+
+        let platformName = null;
+
+        if (platform.includes('whatsapp')) {
+            platformName = 'WhatsApp';
+        } else if (platform.includes('messenger') || platform.includes('facebook')) {
+            platformName = 'Messenger';
+        } else if (platform.includes('instagram')) {
+            platformName = 'Instagram';
+        }
+
+        if (!platformName) return;
+
+        (conversation.messages || []).forEach(message => {
+            const messageDate = message[3]
+                ? new Date(message[3])
+                : null;
+
+            if (
+                messageDate &&
+                !isNaN(messageDate.getTime()) &&
+                messageDate >= startDate &&
+                messageDate <= now
+            ) {
+                counts[platformName]++;
+            }
+        });
+    });
+
+    const total = Object.values(counts).reduce(
+        (sum, count) => sum + count, 0
+    );
+
+    const updateBar = (name, count) => {
+        document.getElementById('overview' + name).textContent = count;
+
+        document.getElementById('overview' + name + 'Bar').style.width =
+            total ? (count / total * 100) + '%' : '0%';
+    };
+
+    updateBar('WhatsApp', counts.WhatsApp);
+    updateBar('Messenger', counts.Messenger);
+    updateBar('Instagram', counts.Instagram);
+
+    document.getElementById('overviewTotal').textContent =
+        total + ' messages total';
+
+    const platformCount = Object.values(counts).filter(
+        count => count > 0
+    ).length;
+
+    document.getElementById('overviewPlatformCount').textContent =
+        'Across ' + platformCount + ' platforms';
+}
 function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+name).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));document.getElementById('crumbCurrent').textContent=({dashboard:'Dashboard',inbox:'All Conversations',contacts:'Contacts',team:'Team Members',performance:'Team Performance',reports:'Reports',profile:'My Profile'})[name];if(name==='inbox')renderConversations();if(name==='contacts')renderContacts();if(name==='team'||name==='performance'){renderTeam();renderPerformance()}window.scrollTo(0,0)}
+
 loadManagerConversations();
+
+
+
 document.querySelectorAll('.nav button[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 function notify(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),2400)}
 function openModal(id){if(id==='assignModal'){const s=document.getElementById('assignCustomer');s.innerHTML=conversations.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');}document.getElementById(id).classList.add('show')}
 function closeModal(id){document.getElementById(id).classList.remove('show')}
-function renderConversations(){const q=(document.getElementById('conversationSearch')?.value||'').toLowerCase(),p=document.getElementById('platformFilter')?.value||'all',s=document.getElementById('statusFilter')?.value||'all';const list=conversations.filter(c=>(c.name.toLowerCase().includes(q)||c.last.toLowerCase().includes(q))&&(p==='all'||c.platform===p)&&(s==='all'||c.status===s));document.getElementById('conversationList').innerHTML=list.length?list.map(c=>`<div class="conversation ${c.id===selectedId?'selected':''}" onclick="selectConversation(${c.id})"><div class="row-between"><strong>${c.name}</strong><span class="platform ${c.platform==='WhatsApp'?'wa':c.platform==='Messenger'?'ms':'ig'}">${c.platform}</span></div><p>${c.last}</p><div class="row-between" style="margin-top:8px"><span class="muted" style="font-size:10px">${c.agent}</span><span class="tag ${c.status==='Resolved'?'green':c.status==='Pending'?'orange':''}">${c.status}</span></div></div>`).join(''):'<div class="empty">No conversations found.</div>';if(conversations.some(c=>c.id===selectedId))renderChat()}
-function filterConversations(){renderConversations()}
-function selectConversation(id){selectedId=id;renderConversations()}
+function updateNavUnread() {
+    const navUnread = document.getElementById('navUnread');
 
+    if (!navUnread) return;
+
+    const totalUnread = conversations.reduce(
+        (total, c) => total + (Number(c.unread) || 0),
+        0
+    );
+
+    console.log("All conversation unread:", conversations.map(c => ({
+        id: c.id,
+        name: c.name,
+        unread: c.unread
+    })));
+
+    console.log("Total unread:", totalUnread);
+    navUnread.textContent = totalUnread;
+    navUnread.style.display = totalUnread > 0
+        ? 'inline-block'
+        : 'none';
+}
+function renderConversations(){const q=(document.getElementById('conversationSearch')?.value||'').toLowerCase(),p=document.getElementById('platformFilter')?.value||'all',s=document.getElementById('statusFilter')?.value||'all';const list=conversations.filter(c=>(c.name.toLowerCase().includes(q)||c.last.toLowerCase().includes(q))&&(p==='all'||c.platform===p)&&(s==='all'||c.status===s));document.getElementById('conversationList').innerHTML=list.length?list.map(c=>`<div class="conversation ${c.id===selectedId?'selected':''}" onclick="selectConversation(${c.id})"><div class="row-between"><strong>${c.name}</strong><span class="platform ${c.platform==='WhatsApp'?'wa':c.platform==='Messenger'?'ms':'ig'}">${c.platform}</span></div><p>${c.last}</p><div class="row-between" style="margin-top:8px"><span class="muted" style="font-size:10px">${c.agent}</span><span class="tag ${c.status==='Resolved'?'green':c.status==='Pending'?'orange':''}">${c.status}</span></div></div>`).join(''):'<div class="empty">No conversations found.</div>';if(conversations.some(c=>c.id===selectedId))renderChat()}
+
+function filterConversations(){renderConversations()}
+async function selectConversation(id) {
+    selectedId = id;
+
+    renderConversations();
+
+    try {
+        const response = await fetch(`/api/conversations/${id}/mark-read/`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        });
+
+        if (!response.ok) {
+            console.error('Mark read failed:', await response.text());
+            return;
+        }
+
+        const result = await response.json();
+
+        const conversation = conversations.find(c => c.id === id);
+
+        if (conversation) {
+            conversation.unread = 0;
+        }
+
+        updateNavUnread();
+        renderConversations();
+
+        console.log('Messages marked read:', result.marked_read);
+
+    } catch (error) {
+        console.error('Mark read error:', error);
+    }
+}
 function renderChat(){
     const c = conversations.find(x => x.id === selectedId);
     if(!c) return;
@@ -768,7 +1170,9 @@ async function renderTeam() {
                 / ratings.length / 5 * 100
             )
             : null;
-
+            console.log("Customer ratings:", ratings);
+            console.log("Satisfaction rate:", satisfactionRate);
+        
         const satisfactionText =
         satisfactionRate === null
             ? 'N/A'
@@ -779,11 +1183,24 @@ async function renderTeam() {
 
         document.getElementById('performanceSatisfactionRate').textContent =
             satisfactionText;
-            
+        
+        document.getElementById('satisfactionLabel').textContent =
+            ratings.length
+                ? `${ratings.length} customer rating(s) received`
+                : 'No ratings yet';
         const conversations = Array.isArray(conversationsData)
             ? conversationsData
             : (conversationsData.results || []);
-        
+        console.log("Resolved conversations:",
+            conversations.filter(c => c.status === 'closed')
+        );
+
+        console.log("Team member IDs:",
+            members.map(m => ({
+                username: m.username,
+                user: m.user
+            }))
+        );
         const handledTotal = conversations.length;
 
         const resolvedTotal = conversations.filter(
@@ -831,6 +1248,7 @@ async function renderTeam() {
                     new Date(firstIncoming.created_at)
                 ) / 1000;
 
+                
                 responseTimes.push(seconds);
             }
         });
@@ -856,32 +1274,82 @@ async function renderTeam() {
         document.getElementById('performanceAvgResponseTime').textContent =
             responseText;
 
+        console.log("Team member IDs:", members.map(m => ({
+            username: m.username,
+            user: m.user
+        })));
         team = members.map(member => {
             const assignedCount = conversations.filter(conversation =>
                 Number(conversation.assigned_to) === Number(member.user)
             ).length;
-            const resolvedToday = conversations.filter(conversation => {
-                if (
-                    Number(conversation.resolved_by) !== Number(member.user) ||
-                    !conversation.resolved_at
-                ) {
-                    return false;
-                }
-
-                const resolvedDate = new Date(conversation.resolved_at);
-                const today = new Date();
-
-                return resolvedDate.toDateString() === today.toDateString();
-            }).length;
+            const resolvedCount = conversations.filter(conversation =>
+                Number(conversation.resolved_by) === Number(member.user)
+            ).length;
 
             return [
                 member.username,
                 member.role,
                 member.availability,
                 assignedCount,
-                resolvedToday
+                resolvedCount
             ];
         });
+        // Dynamic Team Snapshot
+        const snapshotMembers = team.filter(member =>
+            String(member[1]).toLowerCase() === 'staff'
+        );
+
+        const maxAssigned = Math.max(
+            0,
+            ...snapshotMembers.map(member => Number(member[3]) || 0)
+        );
+
+        const snapshotContainer = document.getElementById('teamSnapshotList');
+
+        if (snapshotContainer) {
+            snapshotContainer.innerHTML = snapshotMembers.length
+                ? snapshotMembers.map(member => {
+                    const name = member[0] || 'Unknown';
+                    const initials = name
+                        .split(' ')
+                        .map(word => word[0])
+                        .join('')
+                        .substring(0, 2)
+                        .toUpperCase();
+
+                    const assigned = Number(member[3]) || 0;
+                    const resolvedCount = Number(member[4]) || 0;
+
+                    const progress = maxAssigned
+                        ? (assigned / maxAssigned) * 100
+                        : 0;
+
+                    return `
+                        <div class="row-between">
+                            <div class="person">
+                                <div class="avatar">${escapeHtml(initials)}</div>
+                                <div>
+                                    <strong>${escapeHtml(name)}</strong>
+                                    <div class="muted" style="font-size:11px">
+                                        Support Agent
+                                    </div>
+                                </div>
+                            </div>
+                            <strong>${assigned} assigned</strong>
+                        </div>
+
+                        <div class="progress">
+                            <span style="width:${progress}%"></span>
+                        </div>
+
+                        <div class="muted" style="font-size:11px;margin-bottom:14px">
+                            ${resolvedCount} resolved total
+                        </div>
+                    `;
+                }).join('')
+                : '<div class="muted">No staff members found.</div>';
+        }
+
 
         document.getElementById('teamCount').textContent = team.length;
 
@@ -1082,9 +1550,258 @@ async function addTeamMember() {
 
 function renderPerformance(){document.getElementById('performanceBars').innerHTML=team.map(m=>`<div class="bar-row"><div class="bar-label"><span>${escapeHtml(m[0])}</span><strong>${m[4]} resolved</strong></div><div class="bar-track"><span style="width:${Math.min(100,Number(m[4])*10+10)}%"></span></div></div>`).join('')}
 function exportTable(bodyId,filename){const rows=[...document.querySelectorAll('#'+bodyId+' tr')].map(tr=>[...tr.children].map(td=>'"'+td.innerText.replace(/"/g,'""')+'"').join(','));downloadCsv(filename,rows.join('\n'))}
-function exportReport(){downloadCsv('manager-report.csv','Metric,Value\nTotal conversations,248\nResolved conversations,212\nResolution rate,85.5%\nAverage response time,3m 12s\nWhatsApp,124\nMessenger,76\nInstagram,48')}
+
+function getReportPeriodStart() {
+    const period = document.getElementById('reportPeriod').value;
+    const now = new Date();
+    const start = new Date(now);
+
+    start.setHours(0, 0, 0, 0);
+
+    if (period === 'today') {
+        return start;
+    }
+
+    if (period === 'week') {
+        const day = start.getDay();
+        const diff = day === 0 ? 6 : day - 1;
+        start.setDate(start.getDate() - diff);
+        return start;
+    }
+
+    if (period === 'month') {
+        start.setDate(1);
+        return start;
+    }
+
+    return null;
+}
+
+
+function isInsideReportPeriod(dateValue, start) {
+    if (!dateValue) return false;
+
+    const date = new Date(dateValue);
+
+    if (isNaN(date.getTime())) return false;
+
+    return !start || date >= start;
+}
+
+
+
+
+
+function getReportData() {
+    const start = getReportPeriodStart();
+
+    // নির্বাচিত সময়ে Incoming Message পাওয়া Conversation
+    const incoming = conversations.filter(c =>
+        (c.messages || []).some(m =>
+            m[0] === 'them' &&
+            isInsideReportPeriod(m[3], start)
+        )
+    );
+
+    // নির্বাচিত সময়ে Resolved হওয়া Conversation
+    const resolved = conversations.filter(c =>
+        isInsideReportPeriod(c.resolved_at, start)
+    );
+
+    const resolutionRate = incoming.length
+        ? Math.round(resolved.length / incoming.length * 100)
+        : 0;
+
+    // Channel distribution
+    const channels = {
+        WhatsApp: 0,
+        Messenger: 0,
+        Instagram: 0
+    };
+
+    incoming.forEach(c => {
+        const platform = String(c.platform).toLowerCase();
+
+        if (platform.includes('whatsapp')) {
+            channels.WhatsApp++;
+        } else if (platform.includes('messenger')) {
+            channels.Messenger++;
+        } else if (platform.includes('instagram')) {
+            channels.Instagram++;
+        }
+    });
+
+    // Average Response Time
+    let responseTimes = [];
+
+    conversations.forEach(c => {
+        const messages = [...(c.messages || [])]
+            .filter(m =>
+                m[3] &&
+                !isNaN(new Date(m[3]).getTime())
+            )
+            .sort((a, b) =>
+                new Date(a[3]) - new Date(b[3])
+            );
+
+        messages.forEach((message, index) => {
+
+            // Incoming Message হতে হবে
+            if (message[0] !== 'them') return;
+
+            // নির্বাচিত Reporting Period-এর মধ্যে হতে হবে
+            if (!isInsideReportPeriod(message[3], start)) {
+                return;
+            }
+
+            let firstReply = null;
+
+            // Incoming Message-এর পর প্রথম Reply খুঁজবে
+            for (let j = index + 1; j < messages.length; j++) {
+
+                if (messages[j][0] === 'them') {
+                    break;
+                }
+
+                if (messages[j][0] === 'mine') {
+                    firstReply = messages[j];
+                    break;
+                }
+            }
+
+            if (!firstReply) return;
+
+            const seconds = (
+                new Date(firstReply[3]) -
+                new Date(message[3])
+            ) / 1000;
+
+            if (seconds >= 0) {
+                responseTimes.push(seconds);
+            }
+        });
+    });
+
+    const averageSeconds = responseTimes.length
+        ? Math.round(
+            responseTimes.reduce((a, b) => a + b, 0) /
+            responseTimes.length
+        )
+        : null;
+
+    return {
+        incoming,
+        resolved,
+        resolutionRate,
+        channels,
+        averageSeconds
+    };
+}
+
+
+
+function formatReportTime(seconds) {
+    if (seconds === null) return 'N/A';
+
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+
+    return `${minutes}m ${remainingSeconds}s`;
+}
+
+
+function loadReports() {
+    const report = getReportData();
+
+    document.getElementById('reportIncomingCount').textContent =
+        report.incoming.length;
+
+    document.getElementById('reportResolvedCount').textContent =
+        report.resolved.length;
+
+    document.getElementById('reportResolutionRate').textContent =
+        `${report.resolutionRate}% resolution rate`;
+
+    document.getElementById('reportAvgResponseTime').textContent =
+        formatReportTime(report.averageSeconds);
+
+    const total = report.incoming.length;
+
+    const channelIds = {
+        WhatsApp: ['reportWhatsappPercent', 'reportWhatsappBar'],
+        Messenger: ['reportMessengerPercent', 'reportMessengerBar'],
+        Instagram: ['reportInstagramPercent', 'reportInstagramBar']
+    };
+
+    Object.entries(channelIds).forEach(([channel, ids]) => {
+        const percent = total
+            ? Math.round(report.channels[channel] / total * 100)
+            : 0;
+
+        document.getElementById(ids[0]).textContent = `${percent}%`;
+        document.getElementById(ids[1]).style.width = `${percent}%`;
+    });
+
+    const pending = report.incoming.filter(c =>
+        c.status !== 'Resolved'
+    ).length;
+
+    document.getElementById('reportManagerNotes').textContent =
+        `${pending} pending conversation(s) in the selected period. ` +
+        `Use the channel distribution to identify workload and follow up on unresolved conversations.`;
+}
+
+
+function prepareReportSummary() {
+    const report = getReportData();
+
+    const busiestChannel = Object.entries(report.channels)
+        .sort((a, b) => b[1] - a[1])[0];
+
+    const summary =
+        `Incoming: ${report.incoming.length}. ` +
+        `Resolved: ${report.resolved.length}. ` +
+        `Resolution rate: ${report.resolutionRate}%. ` +
+        `Average response time: ${formatReportTime(report.averageSeconds)}. ` +
+        `Busiest channel: ${busiestChannel && busiestChannel[1] > 0
+            ? busiestChannel[0]
+            : 'No data'}.`;
+
+    document.getElementById('reportSummaryResult').textContent = summary;
+}
+
+
+function exportReport() {
+    const report = getReportData();
+
+    const rows = [
+        ['Metric', 'Value'],
+        ['Incoming conversations', report.incoming.length],
+        ['Resolved conversations', report.resolved.length],
+        ['Resolution rate', `${report.resolutionRate}%`],
+        ['Average response time', formatReportTime(report.averageSeconds)],
+        ['WhatsApp', report.channels.WhatsApp],
+        ['Messenger', report.channels.Messenger],
+        ['Instagram', report.channels.Instagram]
+    ];
+
+    const csv = rows.map(row =>
+        row.map(value =>
+            `"${String(value).replace(/"/g, '""')}"`
+        ).join(',')
+    ).join('\n');
+
+    downloadCsv('manager-report.csv', csv);
+}
 function downloadCsv(name,data){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);notify('CSV export prepared')}
-renderConversations();renderContacts();renderTeam();renderPerformance();
+renderConversations();
+renderContacts();
+
+loadConversationOverview(
+    document.getElementById('overviewPeriod').value
+);
+renderTeam();
+renderPerformance();
 </script>
 </body>
 </html>
