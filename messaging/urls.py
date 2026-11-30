@@ -20,6 +20,8 @@ from .views import (
     MyAvailabilityView,
     whatsapp_recipient_list,
     WorkspaceSettingView,
+    MyProfileView,
+    MyActivityView
     
 )
 
@@ -62,6 +64,16 @@ urlpatterns = [
         'workspace-settings/',
         WorkspaceSettingView.as_view(),
         name='workspace-settings'
+    ),
+    path(
+        'my-profile/',
+        MyProfileView.as_view(),
+        name='my-profile'
+    ),
+    path(
+        'my-activity/',
+        MyActivityView.as_view(),
+        name='my-activity'
     ),
     path(
         'send/messenger/',send_messenger_api,name='send_messenger_api'

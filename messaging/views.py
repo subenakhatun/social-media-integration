@@ -11,7 +11,8 @@ from django.db.models import Count
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
-
+from django.db.models import Q
+from django.db import transaction
 from rest_framework.response import Response
 from rest_framework import status
 from .whatsapp_service import send_whatsapp_message,send_messenger_message
@@ -75,12 +76,7 @@ class ConversationViewSet(viewsets.ModelViewSet):
     serializer_class = ConversationSerializer
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-
-        if get_user_role(self.request.user) == 'staff':
-            return queryset.filter(assigned_to=self.request.user)
-
-        return queryset
+     return super().get_queryset()
 
     permission_classes = [IsAuthenticatedStaff]
     http_method_names = ['get', 'patch', 'post', 'head', 'options']
@@ -95,6 +91,31 @@ class ConversationViewSet(viewsets.ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         role = get_user_role(request.user)
         conversation = self.get_object()
+
+        # Staff can take an unassigned conversation
+        if role == 'staff' and set(request.data.keys()) == {'assigned_to'}:
+
+            if str(request.data.get('assigned_to')) != str(request.user.id):
+                raise PermissionDenied(
+                    "You can only assign conversations to yourself."
+                )
+
+            # Atomic update: only one staff member can claim it
+            updated = Conversation.objects.filter(
+                pk=conversation.pk,
+                assigned_to__isnull=True
+            ).update(assigned_to=request.user)
+
+            conversation.refresh_from_db()
+
+            if not updated and conversation.assigned_to_id != request.user.id:
+                raise PermissionDenied(
+                    "This conversation has already been assigned to another staff member."
+                )
+
+            serializer = self.get_serializer(conversation)
+            return Response(serializer.data)
+
         if role == 'manager' and 'assigned_to' in request.data:
             if set(request.data.keys()) != {'assigned_to'}:
                 raise PermissionDenied(
@@ -178,6 +199,7 @@ class ConversationViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], url_path='mark-read')
     def mark_read(self, request, pk=None):
         conversation = self.get_object()
+
 
         updated_count = conversation.messages.filter(
             message_type='incoming',
@@ -297,68 +319,128 @@ def whatsapp_recipient_list(request):
 
 
 
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def send_whatsapp_api(request):
 
     to = request.data.get('to')
     message = request.data.get('message')
+    conversation_id = request.data.get('conversation_id')
 
-    if not to:
-        return Response(
-            {'error': 'Phone number is required'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+    role = get_user_role(request.user)
 
     try:
-        # Step 1: Send WhatsApp message
-        
-        recipient = str(to).strip().replace(" ", "").replace("-", "")
+        with transaction.atomic():
 
-        if recipient.startswith("+"):
-            recipient = recipient[1:]
+            conversation = None
 
-        if recipient.startswith("0"):
-            recipient = "880" + recipient[1:]
+            # STAFF: Lock conversation and check ownership
+            if role == 'staff':
 
-        result = send_whatsapp_message(recipient, message)
+                if not conversation_id:
+                    return Response(
+                        {'error': 'Conversation ID is required.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
 
-        if 'messages' in result:
+                conversation = Conversation.objects.select_for_update().filter(
+                    pk=conversation_id,
+                    platform__name='WhatsApp'
+                ).select_related('customer', 'platform').first()
 
-            # Step 2: Get WhatsApp platform
-            platform, _ = Platform.objects.get_or_create(
-                name='WhatsApp'
-            )
+                if not conversation:
+                    return Response(
+                        {'error': 'Conversation not found.'},
+                        status=status.HTTP_404_NOT_FOUND
+                    )
 
-            # Step 3: Get or create customer
-            customer, _ = Customer.objects.get_or_create(
-                phone=to,
-                defaults={'name': to}
-            )
+                # Another staff member already owns it
+                if (
+                    conversation.assigned_to_id is not None
+                    and conversation.assigned_to_id != request.user.id
+                ):
+                    return Response(
+                        {'error': 'This conversation is assigned to another staff member.'},
+                        status=status.HTTP_403_FORBIDDEN
+                    )
 
-            # Step 4: Get or create conversation
-           
+                to = conversation.customer.phone
 
-            conversation = Conversation.objects.filter(
-                customer=customer,
-                platform=platform
-            ).order_by('-updated_at').first()
+            # ADMIN / MANAGER
+            elif conversation_id:
 
-            if conversation:
-                if conversation.status == 'closed':
-                    conversation.status = 'open'
-                    conversation.save()
-            else:
-                conversation = Conversation.objects.create(
-                    customer=customer,
-                    platform=platform,
-                    status='open'
+                conversation = Conversation.objects.filter(
+                    pk=conversation_id,
+                    platform__name='WhatsApp'
+                ).select_related('customer', 'platform').first()
+
+                if not conversation:
+                    return Response(
+                        {'error': 'Conversation not found.'},
+                        status=status.HTTP_404_NOT_FOUND
+                    )
+
+                to = conversation.customer.phone
+
+            if not to:
+                return Response(
+                    {'error': 'Phone number is required'},
+                    status=status.HTTP_400_BAD_REQUEST
                 )
 
-            # Step 5: Get WhatsApp message ID
+            recipient = str(to).strip().replace(" ", "").replace("-", "")
+
+            if recipient.startswith("+"):
+                recipient = recipient[1:]
+
+            if recipient.startswith("0"):
+                recipient = "880" + recipient[1:]
+
+            # Send WhatsApp message
+            result = send_whatsapp_message(recipient, message)
+
+            if 'messages' not in result:
+                return Response(
+                    result,
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Find or create conversation for Admin / Manager
+            if conversation is None:
+
+                platform, _ = Platform.objects.get_or_create(
+                    name='WhatsApp'
+                )
+
+                customer, _ = Customer.objects.get_or_create(
+                    phone=to,
+                    defaults={'name': to}
+                )
+
+                conversation = Conversation.objects.filter(
+                    customer=customer,
+                    platform=platform
+                ).order_by('-updated_at').first()
+
+                if conversation is None:
+                    conversation = Conversation.objects.create(
+                        customer=customer,
+                        platform=platform,
+                        status='open'
+                    )
+
+            # FIRST SUCCESSFUL STAFF REPLY: auto-assign
+            if role == 'staff' and conversation.assigned_to_id is None:
+                conversation.assigned_to = request.user
+
+            if conversation.status == 'closed':
+                conversation.status = 'open'
+
+            conversation.save()
+
             message_id = result['messages'][0]['id']
 
-            # Step 6: Save message in database
             Message.objects.create(
                 conversation=conversation,
                 message_type='outgoing',
@@ -368,107 +450,17 @@ def send_whatsapp_api(request):
                 status='sent',
                 created_by=request.user
             )
-            conversation.save()
 
             return Response({
                 'message': 'WhatsApp message sent and saved successfully',
                 'data': result
             }, status=status.HTTP_200_OK)
 
-        return Response(
-            result,
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
     except Exception as e:
         return Response(
             {'error': str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
-
-
-
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def send_messenger_api(request):
-
-    psid = request.data.get('psid')
-    message = request.data.get('message')
-
-    if not psid or not message:
-        return Response(
-            {'error': 'Customer PSID and message are required'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-    try:
-        # Step 1: Send Messenger message
-        result = send_messenger_message(psid, message)
-
-        if 'message_id' in result:
-
-            # Step 2: Get Messenger platform
-            platform, _ = Platform.objects.get_or_create(
-                name='Messenger'
-            )
-
-            # Step 3: Get customer
-            customer = Customer.objects.filter(
-                messenger_psid=psid
-            ).first()
-
-            if not customer:
-                return Response(
-                    {'error': 'Messenger customer not found'},
-                    status=status.HTTP_404_NOT_FOUND
-                )
-
-            # Step 4: Get latest conversation
-            conversation = Conversation.objects.filter(
-                customer=customer,
-                platform=platform
-            ).order_by('-updated_at').first()
-
-            if not conversation:
-                return Response(
-                    {'error': 'Messenger conversation not found'},
-                    status=status.HTTP_404_NOT_FOUND
-                )
-
-            if conversation.status == 'closed':
-                conversation.status = 'open'
-                conversation.save()
-
-            # Step 5: Save outgoing message
-            Message.objects.create(
-                conversation=conversation,
-                message_type='outgoing',
-                content_type='text',
-                content=message,
-                external_message_id=result['message_id'],
-                status='sent',
-                created_by=request.user
-            )
-
-            conversation.save()
-
-            return Response({
-                'message': 'Messenger message sent and saved successfully',
-                'data': result
-            }, status=status.HTTP_200_OK)
-
-        return Response(
-            result,
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-    except Exception as e:
-        return Response(
-            {'error': str(e)},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
-
-
 
 
 @api_view(['GET'])
@@ -813,6 +805,97 @@ def messenger_webhook(request):
         })
 
 
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def send_messenger_api(request):
+
+    psid = request.data.get('psid')
+    message = request.data.get('message')
+    conversation_id = request.data.get('conversation_id')
+
+    if not conversation_id:
+        return Response(
+            {'error': 'Conversation ID is required.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    try:
+        with transaction.atomic():
+
+            conversation = Conversation.objects.select_for_update().filter(
+                pk=conversation_id,
+                platform__name='Messenger'
+            ).select_related('customer', 'platform').first()
+
+            if not conversation:
+                return Response(
+                    {'error': 'Messenger conversation not found.'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            role = get_user_role(request.user)
+
+            # Staff can reply only to unassigned or own conversations
+            if role == 'staff':
+
+                if (
+                    conversation.assigned_to_id is not None
+                    and conversation.assigned_to_id != request.user.id
+                ):
+                    return Response(
+                        {'error': 'This conversation is assigned to another staff member.'},
+                        status=status.HTTP_403_FORBIDDEN
+                    )
+
+                psid = conversation.customer.messenger_psid
+
+            elif not psid:
+                psid = conversation.customer.messenger_psid
+
+            if not psid or not message:
+                return Response(
+                    {'error': 'Customer PSID and message are required.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            result = send_messenger_message(psid, message)
+
+            if 'message_id' not in result:
+                return Response(
+                    {'error': result.get('error', result)},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Automatically assign first successful Staff reply
+            if role == 'staff' and conversation.assigned_to_id is None:
+                conversation.assigned_to = request.user
+
+            if conversation.status == 'closed':
+                conversation.status = 'open'
+
+            conversation.save()
+
+            Message.objects.create(
+                conversation=conversation,
+                message_type='outgoing',
+                content_type='text',
+                content=message,
+                external_message_id=result['message_id'],
+                status='sent',
+                created_by=request.user
+            )
+
+            return Response({
+                'message': 'Messenger message sent and saved successfully',
+                'data': result
+            }, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
 
 
 # Authentication and Dashboard Views
@@ -940,6 +1023,21 @@ class MyAvailabilityView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    # Load current staff availability
+    def get(self, request):
+        profile = request.user.profile
+
+        if profile.role != 'staff':
+            return Response(
+                {"error": "Only staff can view their availability."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        return Response({
+            "availability": profile.availability
+        })
+
+    # Update staff availability
     def patch(self, request):
         profile = request.user.profile
 
@@ -999,3 +1097,228 @@ class WorkspaceSettingView(APIView):
             serializer.errors,
             status=status.HTTP_400_BAD_REQUEST
         )
+
+
+
+class MyProfileView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+
+        return Response({
+            'id': user.id,
+            'username': user.username,
+            'full_name': user.get_full_name() or user.username,
+            'email': user.email,
+            'role': get_user_role(user)
+        })
+
+    def patch(self, request):
+        user = request.user
+
+        full_name = request.data.get('full_name')
+        email = request.data.get('email')
+
+        if full_name is not None:
+            full_name = full_name.strip()
+
+            if not full_name:
+                return Response(
+                    {'error': 'Full name cannot be empty.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            name_parts = full_name.split(' ', 1)
+            user.first_name = name_parts[0]
+            user.last_name = name_parts[1] if len(name_parts) > 1 else ''
+
+        if email is not None:
+            user.email = email.strip()
+
+        user.save()
+
+        return Response({
+            'message': 'Profile updated successfully.',
+            'id': user.id,
+            'username': user.username,
+            'full_name': user.get_full_name() or user.username,
+            'email': user.email,
+            'role': get_user_role(user)
+        })
+
+
+class MyActivityView(APIView):
+
+    permission_classes = [IsAuthenticatedStaff]
+
+    def get(self, request):
+
+        from django.utils.timesince import timesince
+
+        user = request.user
+
+        if get_user_role(user) != 'staff':
+            return Response(
+                {'error': 'Only staff can view their activity.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        today = timezone.localdate()
+        now = timezone.now()
+
+        # 1. Today's outgoing replies
+        today_replies = Message.objects.filter(
+            created_by=user,
+            message_type='outgoing',
+            created_at__date=today
+        )
+
+        replies_sent = today_replies.count()
+
+        # 2. Handled conversations today
+        handled_today = today_replies.values(
+            'conversation_id'
+        ).distinct().count()
+
+        # 3. Resolved conversations today
+        resolved_today = Conversation.objects.filter(
+            resolved_by=user,
+            resolved_at__date=today
+        ).count()
+
+        # 4. Average first response time
+        incoming_conversations = Message.objects.filter(
+            message_type='incoming',
+            created_at__date=today
+        ).values_list(
+            'conversation_id', flat=True
+        ).distinct()
+
+        response_times = []
+
+        for conversation_id in incoming_conversations:
+
+            first_incoming = Message.objects.filter(
+                conversation_id=conversation_id,
+                message_type='incoming'
+            ).order_by('created_at').first()
+
+            if not first_incoming:
+                continue
+
+            # Only count conversations whose first incoming
+            # message arrived today
+            if timezone.localtime(
+                first_incoming.created_at
+            ).date() != today:
+                continue
+
+            first_reply = Message.objects.filter(
+                conversation_id=conversation_id,
+                message_type='outgoing',
+                created_at__gte=first_incoming.created_at
+            ).order_by('created_at').first()
+
+            if (
+                first_reply
+                and first_reply.created_by_id == user.id
+            ):
+                seconds = (
+                    first_reply.created_at -
+                    first_incoming.created_at
+                ).total_seconds()
+
+                response_times.append(seconds)
+
+        if response_times:
+            avg_seconds = round(
+                sum(response_times) / len(response_times)
+            )
+
+            minutes, seconds = divmod(avg_seconds, 60)
+
+            avg_first_response = f'{minutes}m {seconds}s'
+        else:
+            avg_first_response = 'N/A'
+
+        # 5. Recent outgoing replies
+        recent_replies = Message.objects.filter(
+            created_by=user,
+            message_type='outgoing'
+        ).select_related(
+            'conversation__customer',
+            'conversation__platform'
+        ).order_by('-created_at')[:20]
+
+        activities = []
+
+        for msg in recent_replies:
+
+            activities.append({
+                'sort_time': msg.created_at,
+                'row': [
+                    'Replied to customer',
+                    msg.conversation.customer.name,
+                    msg.conversation.platform.name,
+                    (
+                        'just now'
+                        if (now - msg.created_at).total_seconds() < 60
+                        else timesince(msg.created_at, now).replace('\xa0', ' ') + ' ago'
+                    ),
+                    'Failed' if msg.status == 'failed' else 'Sent'
+                ]
+            })
+
+        # 6. Recent resolved conversations
+        recent_resolved = Conversation.objects.filter(
+            resolved_by=user
+        ).select_related(
+            'customer',
+            'platform'
+        ).order_by('-resolved_at')[:20]
+
+        for conversation in recent_resolved:
+
+            resolved_time = conversation.resolved_at
+
+            if not resolved_time:
+                continue
+
+            activities.append({
+                'sort_time': resolved_time,
+                'row': [
+                    'Resolved conversation',
+                    conversation.customer.name,
+                    conversation.platform.name,
+                    (
+                        'just now'
+                        if (now - resolved_time).total_seconds() < 60
+                        else timesince(resolved_time, now).replace('\xa0', ' ') + ' ago'
+                    ),
+                    'Resolved'
+                ]
+            })
+
+        # Latest 10 activities
+        activities.sort(
+            key=lambda item: item['sort_time'],
+            reverse=True
+        )
+
+        recent_activity = [
+            item['row'] for item in activities[:10]
+        ]
+
+        return Response({
+            'handled_today': handled_today,
+            'resolved_today': resolved_today,
+            'resolution_rate': (
+                round(resolved_today / handled_today * 100)
+                if handled_today else 0
+            ),
+            'replies_sent': replies_sent,
+            'avg_first_response': avg_first_response,
+            'activities': recent_activity
+        })

@@ -15,75 +15,326 @@
 .chat-head{padding:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.chat-body{height:390px;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:12px;background:#0d1729}.bubble{max-width:75%;padding:10px 12px;border-radius:12px;background:#202d45;color:#e7edfa}.bubble.mine{align-self:flex-end;background:#5146a8}.bubble small{display:block;color:#b4bfd4;font-size:10px;margin-top:5px}.chat-compose{padding:12px;display:flex;gap:8px;border-top:1px solid var(--line)}.chat-compose input{flex:1;min-width:0}.detail-body{padding:15px}.detail-line{padding:11px 0;border-bottom:1px solid var(--line)}.detail-line:last-child{border:0}.detail-line small{display:block;color:var(--muted);margin-bottom:4px}.empty{padding:35px;text-align:center;color:var(--muted)}.bar-row{margin:14px 0}.bar-label{display:flex;justify-content:space-between;font-size:12px}.bar-track{height:9px;background:#27344b;border-radius:10px;margin-top:7px;overflow:hidden}.bar-track span{display:block;height:100%;background:linear-gradient(90deg,#7b6bff,#35b6d5)}
 .modal-backdrop{position:fixed;inset:0;background:#050914bb;display:none;align-items:center;justify-content:center;padding:20px;z-index:20}.modal-backdrop.show{display:flex}.modal{width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.modal h3{margin:0 0 15px}.modal label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}.modal .field{width:100%}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.toast{position:fixed;right:24px;bottom:24px;background:#1b2941;border:1px solid #405477;border-radius:9px;padding:12px 16px;display:none;z-index:30}.toast.show{display:block}
 @media(max-width:1100px){.inbox-layout{grid-template-columns:260px minmax(280px,1fr)}.details-panel{display:none}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:760px){.sidebar{width:68px;padding:15px 8px}.brand{padding:0 6px 20px}.brand-copy,.nav-label,.nav-text,.count,.profile-copy{display:none}.nav button{justify-content:center;padding:12px 5px}.sidebar-bottom{padding:14px 5px}.profile-mini{justify-content:center}.topbar{padding:0 15px}.content{padding:20px 14px}.page-head{display:block}.page-head .actions{margin-top:14px}.two-col{grid-template-columns:1fr}.inbox-layout{grid-template-columns:1fr}.list-panel{max-height:260px}.chat-panel{min-height:500px}.stats{gap:9px}.stat-value{font-size:22px}}
+.top-profile-name {
+    color: #edf2ff;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.logout-form {
+    margin: 0;
+}
+
 #logoutBtn {
-    background: transparent !important;
-    color: #94a3b8 !important;
-    border: none !important;
-    font: inherit;
+    background: #263550;
+    color: #ff9cac;
+    border: 1px solid #493044;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
     cursor: pointer;
-    width: 100%;
-    text-align: left;
 }
 
 #logoutBtn:hover {
-    background: #1e293b !important;
-    color: #ffffff !important;
+    background: #4a2935;
+    color: #ffffff;
+}
+
+@media(max-width:760px) {
+    .top-profile-name {
+        display: none;
+    }
 }
 </style></head>
 <body><div class="app">
-<aside class="sidebar"><div class="brand"><div class="brand-mark">S</div><div class="brand-copy"><strong>SocialDesk</strong><small>Unified Messaging</small></div></div>
-<div class="nav-label">MY WORKSPACE</div><nav class="nav">
-<button class="active" data-view="dashboard"><span class="ico">▦</span><span class="nav-text">My Dashboard</span></button>
-<button data-view="inbox"><span class="ico">✉</span><span class="nav-text">All Conversations</span><span class="count">8</span></button>
-<button data-view="contacts"><span class="ico">♙</span><span class="nav-text">Contacts</span></button>
-<button data-view="activity"><span class="ico">◷</span><span class="nav-text">My Activity</span></button>
-</nav><div class="nav-label">ACCOUNT</div><nav class="nav"><button data-view="profile"><span class="ico">♧</span><span class="nav-text">My Profile</span></button></nav>
+<aside class="sidebar">
+    <div class="brand" onclick="showView('dashboard')" style="cursor:pointer;">
+        <div class="brand-mark">SS</div>
 
-<div class="sidebar-bottom"><div class="profile-mini"><div class="avatar">SA</div><div class="profile-copy">
-    <button class="nav-item" id="logoutBtn"
-        onclick="window.location.href='{% url 'logout' %}'">
-        <span>⇥</span>
-        <span class="nav-text">Logout</span>
+        <div class="brand-copy">
+            <strong>SocialDesk</strong>
+            <small>SS Academy · Unified Messaging</small>
+        </div>
+    </div>
+    <div class="nav-label">MY WORKSPACE</div><nav class="nav">
+    <button class="active" data-view="dashboard"><span class="ico">▦</span><span class="nav-text">My Dashboard</span></button>
+    <button data-view="inbox">
+        <span class="ico">✉</span>
+        <span class="nav-text">All Conversations</span>
+        <span class="count" id="allConversationsCount">0</span>
     </button>
-</div>
+    <button data-view="contacts"><span class="ico">♙</span><span class="nav-text">Contacts</span></button>
+    <button data-view="activity"><span class="ico">◷</span><span class="nav-text">My Activity</span></button>
+    </nav><div class="nav-label">ACCOUNT</div><nav class="nav"><button data-view="profile"><span class="ico">♧</span><span class="nav-text">My Profile</span></button></nav>
+
+
 
 </aside>
 
 
 <main class="main">
     <header class="topbar">
-        <div class="crumb">Workspace / <strong id="crumbCurrent">My Dashboard</strong>
+        <div class="crumb">
+            Workspace / <strong id="crumbCurrent">My Dashboard</strong>
         </div>
-        
-        <div class="top-right"><span class="staff-pill">SUPPORT AGENT</span><button class="icon-btn" onclick="notify('You are all caught up!')" title="Notifications">♧</button>
+
+        <div class="top-right">
+            <span class="top-profile-name" id="topbarStaffName">Staff</span>
+
             <select id="availabilitySelect"
                 class="field"
-                style="min-width:120px;padding:8px 10px;">
+                style="min-width:120px;padding:8px 10px;"
+                onchange="updateMyAvailability()">
                 <option value="online">🟢 Online</option>
                 <option value="away">🟠 Away</option>
                 <option value="offline">⚫ Offline</option>
             </select>
 
-            <span class="staff-pill">SUPPORT AGENT</span>
+            <form method="post" action="{% url 'logout' %}" class="logout-form">
+                {% csrf_token %}
+                <button type="submit" id="logoutBtn">⇥ Logout</button>
+            </form>
         </div>
     </header>
 
 <div class="content">
-<section class="view active" id="view-dashboard"><div class="page-head"><div><h1>Good evening, Sarah 👋</h1><p>Here is your support activity and the conversations that need attention.</p></div><div class="actions"><button class="btn primary" onclick="showView('inbox')">Open All Conversations →</button></div></div>
-<div class="grid stats"><div class="card"><div class="stat-top">My Open Conversations<span>✉</span></div><div class="stat-value">14</div><div class="trend">Assigned to you</div></div><div class="card"><div class="stat-top">Pending Replies<span>◷</span></div><div class="stat-value">4</div><div class="muted">Please follow up</div></div><div class="card"><div class="stat-top">Resolved Today<span>✓</span></div><div class="stat-value">8</div><div class="trend">↑ 2 from yesterday</div></div><div class="card"><div class="stat-top">Avg. Response Time<span>◴</span></div><div class="stat-value">2m 40s</div><div class="trend">Within team target</div></div></div>
-<div class="grid two-col"><div class="card"><div class="row-between"><h3>Conversations needing reply</h3><button class="btn small" onclick="showView('inbox')">View all</button></div><div id="priorityList" class="activity"></div></div><div class="card"><h3>My weekly activity</h3><div class="bar-row"><div class="bar-label"><span>Conversations handled</span><strong>46</strong></div><div class="bar-track"><span style="width:78%"></span></div></div><div class="bar-row"><div class="bar-label"><span>Resolved</span><strong>38</strong></div><div class="bar-track"><span style="width:66%"></span></div></div><div class="bar-row"><div class="bar-label"><span>Response target met</span><strong>94%</strong></div><div class="bar-track"><span style="width:94%"></span></div></div><p class="muted" style="font-size:11px;margin-top:16px">Your performance summary for this week.</p></div><div class="card"><h3>Recent activity</h3><div class="activity"><div class="activity-item"><span class="dot"></span><div><p>You replied to <strong>Fatima Akter</strong></p><small>WhatsApp · 12 minutes ago</small></div></div><div class="activity-item"><span class="dot" style="background:var(--green)"></span><div><p>You resolved <strong>Sabbir Ahmed</strong>'s issue</p><small>WhatsApp · 1 hour ago</small></div></div><div class="activity-item"><span class="dot" style="background:var(--orange)"></span><div><p>New conversation assigned to you</p><small>Messenger · 2 hours ago</small></div></div></div><button class="btn small" style="margin-top:15px" onclick="showView('activity')">See my activity →</button></div><div class="card"><h3>Quick actions</h3><div style="display:grid;gap:10px"><button class="btn" onclick="showView('inbox')">✉ &nbsp; Open conversations</button><button class="btn" onclick="showView('contacts')">♙ &nbsp; Find a contact</button><button class="btn" onclick="showView('profile')">♧ &nbsp; View my profile</button></div><p class="muted" style="font-size:11px;margin-top:14px">You can view all conversations and reply. Team administration and platform settings are managed by your Admin/Manager.</p></div></div></section>
+<section class="view active" id="view-dashboard">
+    <div class="page-head">
+        <div>
+            <h1 id="dashboardGreeting">Good evening 👋</h1>
+            <p>Here is your support activity and the conversations that need attention.</p>
+        </div>
+        <div class="actions">
+            <button class="btn primary" onclick="showView('inbox')">
+                Open All Conversations →
+            </button>
+        </div>
+    </div>    
+<div class="grid stats">
+
+    <div class="card">
+        <div class="stat-top">
+            My Open Conversations<span>✉</span>
+        </div>
+        <div class="stat-value" id="myOpenConversations">0</div>
+        <div class="trend">Assigned to you</div>
+    </div>
+
+    <div class="card">
+        <div class="stat-top">
+            Pending Replies<span>◷</span>
+        </div>
+        <div class="stat-value" id="pendingReplies">0</div>
+        <div class="muted">Please follow up</div>
+    </div>
+
+    <div class="card">
+        <div class="stat-top">
+            Resolved Today<span>✓</span>
+        </div>
+        <div class="stat-value" id="resolvedToday">0</div>
+        <div class="trend" id="resolvedTodayTrend">Today</div>
+    </div>
+
+    <div class="card">
+        <div class="stat-top">
+            Avg. Response Time<span>◴</span>
+        </div>
+        <div class="stat-value" id="avgResponseTime">0s</div>
+        <div class="trend">Within team target</div>
+    </div>
+
+</div>
+<div class="grid two-col"><div class="card"><div class="row-between"><h3>Conversations needing reply</h3><button class="btn small" onclick="showView('inbox')">View all</button></div><div id="priorityList" class="activity"></div></div>
+
+<div class="card">
+    <h3>My weekly activity</h3>
+
+    <div class="bar-row">
+        <div class="bar-label">
+            <span>Conversations handled</span>
+            <strong id="weeklyHandledCount">0</strong>
+        </div>
+        <div class="bar-track">
+            <span id="weeklyHandledBar" style="width:0%"></span>
+        </div>
+    </div>
+
+    <div class="bar-row">
+        <div class="bar-label">
+            <span>Resolved</span>
+            <strong id="weeklyResolvedCount">0</strong>
+        </div>
+        <div class="bar-track">
+            <span id="weeklyResolvedBar" style="width:0%"></span>
+        </div>
+    </div>
+
+    <div class="bar-row">
+        <div class="bar-label">
+            <span>Response target met (5 min)</span>
+            <strong id="weeklyResponseTarget">0%</strong>
+        </div>
+        <div class="bar-track">
+            <span id="weeklyResponseBar" style="width:0%"></span>
+        </div>
+    </div>
+
+    <p class="muted" style="font-size:11px;margin-top:16px">
+        Your performance summary for this week.
+    </p>
+</div>
+
+
+<div class="card">
+    <h3>Recent activity</h3>
+
+    <div class="activity" id="recentActivityList">
+        <div class="muted">Loading recent activity...</div>
+    </div>
+
+    <button class="btn small"
+        style="margin-top:15px"
+        onclick="showView('activity')">
+        See my activity →
+    </button>
+</div>
+<div class="card">
+    <h3>Quick actions</h3>
+    <div style="display:grid;gap:10px">
+        <button class="btn" onclick="showView('inbox')">✉ &nbsp; Open conversations</button>
+        <button class="btn" onclick="showView('contacts')">♙ &nbsp; Find a contact</button>
+        <button class="btn" onclick="showView('profile')">♧ &nbsp; View my profile</button>
+    </div>
+    <p class="muted" style="font-size:11px;margin-top:14px">You can view all conversations and reply. Team administration and platform settings are managed by your Admin/Manager.</p>
+</div>
+</div>
+</section>
 
 <section class="view" id="view-inbox"><div class="page-head"><div><h1>All Conversations</h1><p>You can view conversations across all connected channels and reply to customers.</p></div><div class="actions"><button class="btn" onclick="notify('Conversation list refreshed')">↻ Refresh</button></div></div>
 <div class="toolbar"><input class="field" id="conversationSearch" placeholder="Search name or message..." oninput="renderConversations()"><select class="field" id="platformFilter" onchange="renderConversations()"><option value="all">All platforms</option><option>WhatsApp</option><option>Messenger</option><option>Instagram</option></select><select class="field" id="statusFilter" onchange="renderConversations()"><option value="all">All statuses</option><option>Open</option><option>Pending</option><option>Resolved</option></select></div>
 <div class="inbox-layout"><div class="inbox-panel list-panel"><div class="inbox-head"><div class="row-between"><strong>All inbox</strong><span class="tag">3 channels</span></div></div><div class="inbox-head"><strong>Active Inbox</strong>
 </div><div class="conversation-list" id="conversationList"></div><div class="inbox-head"><strong>Resolved Conversations</strong></div>
 <div class="conversation-list" id="resolvedConversationList"></div></div>
-<div class="inbox-panel chat-panel"><div class="chat-head"><div class="person"><div class="avatar" id="chatAvatar">FA</div><div><strong id="chatName">Fatima Akter</strong><div class="muted" id="chatChannel" style="font-size:11px">WhatsApp</div></div></div><button class="btn small" id="resolveBtn" onclick="toggleResolve()">Mark resolved</button></div><div class="chat-body" id="chatBody"></div><div class="chat-compose"><input class="field" id="replyInput" placeholder="Write a reply..." onkeydown="if(event.key==='Enter')sendReply()"><button class="btn primary" onclick="sendReply()">Send</button></div></div>
+<div class="inbox-panel chat-panel">
+    <div class="chat-head">
+        <div class="person">
+            <div class="avatar" id="chatAvatar">FA</div>
+            <div>
+                <strong id="chatName">Fatima Akter</strong>
+                <div class="muted" id="chatChannel" style="font-size:11px">WhatsApp</div>
+            </div>
+        </div>
+        <button class="btn small" id="resolveBtn" onclick="toggleResolve()">Mark resolved</button>
+    </div>
+    <div class="chat-body" id="chatBody">
+
+    </div>
+    <div class="chat-compose">
+        <input
+            class="field"
+            id="replyInput"
+            placeholder="Write a reply..."
+            onkeydown="if(event.key==='Enter')sendReply()"
+        >
+        <button
+            class="btn primary"
+            id="sendReplyBtn"
+            onclick="sendReply()"
+        >Send</button>
+    </div>
+</div>
 <div class="inbox-panel details-panel"><div class="inbox-head"><strong>Customer details</strong></div><div class="detail-body"><div class="detail-line"><small>Customer</small><strong id="detailName">Fatima Akter</strong></div><div class="detail-line"><small>Channel</small><span id="detailChannel">WhatsApp</span></div><div class="detail-line"><small>Conversation status</small><span id="detailStatus" class="tag green">Open</span></div><div class="detail-line"><small>Assigned agent</small><strong id="detailAgent">Sarah Ahmed</strong></div><div class="detail-line"><small>Contact</small><span id="detailHandle">8801712345678</span></div></div></div></div></section>
 
 <section class="view" id="view-contacts"><div class="page-head"><div><h1>Contacts</h1><p>Find customer details and open their conversation.</p></div></div><div class="toolbar"><input class="field" id="contactSearch" placeholder="Search contacts..." oninput="renderContacts()"><select class="field" id="contactPlatform" onchange="renderContacts()"><option value="all">All platforms</option><option>WhatsApp</option><option>Messenger</option><option>Instagram</option></select></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Phone / Username</th><th>Platform</th><th>Conversations</th><th>Last contact</th><th>Action</th></tr></thead><tbody id="contactsBody"></tbody></table></div></section>
 
-<section class="view" id="view-activity"><div class="page-head"><div><h1>My Activity</h1><p>Your recent replies, resolutions and conversation workload.</p></div><div class="actions"><button class="btn" onclick="exportActivity()">Export my activity</button></div></div><div class="grid stats"><div class="card"><div class="stat-top">Handled today</div><div class="stat-value">12</div><div class="muted">Conversations</div></div><div class="card"><div class="stat-top">Resolved today</div><div class="stat-value">8</div><div class="trend">67% of handled</div></div><div class="card"><div class="stat-top">Replies sent</div><div class="stat-value">31</div><div class="muted">Today</div></div><div class="card"><div class="stat-top">Avg. first response</div><div class="stat-value">2m 40s</div><div class="trend">Good response time</div></div></div><div class="card"><h3>Recent activity log</h3><div class="table-wrap" style="border:0"><table><thead><tr><th>Activity</th><th>Customer</th><th>Channel</th><th>Time</th><th>Result</th></tr></thead><tbody id="activityBody"><tr><td>Replied to customer</td><td>Fatima Akter</td><td>WhatsApp</td><td>12 min ago</td><td><span class="tag green">Sent</span></td></tr><tr><td>Resolved conversation</td><td>Sabbir Ahmed</td><td>WhatsApp</td><td>1 hour ago</td><td><span class="tag green">Resolved</span></td></tr><tr><td>Replied to customer</td><td>Tanvir Hasan</td><td>Messenger</td><td>2 hours ago</td><td><span class="tag green">Sent</span></td></tr><tr><td>Conversation assigned</td><td>Maliha Islam</td><td>Messenger</td><td>3 hours ago</td><td><span class="tag orange">Assigned</span></td></tr></tbody></table></div></div></section>
+<section class="view" id="view-activity">
+    <div class="page-head">
+        <div>
+            <h1>My Activity</h1>
+            <p>Your recent replies, resolutions and conversation workload.</p>
+        </div>
+        <div class="actions">
+            <button class="btn" onclick="exportActivity()">Export my activity</button>
+        </div>
+    </div>
+
+    <div class="grid stats">
+
+        <div class="card">
+            <div class="stat-top">Handled today</div>
+            <div class="stat-value" id="activityHandledToday">0</div>
+            <div class="muted">Conversations</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-top">Resolved today</div>
+            <div class="stat-value" id="activityResolvedToday">0</div>
+            <div class="trend" id="activityResolutionRate">0% of handled</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-top">Replies sent</div>
+            <div class="stat-value" id="activityRepliesSent">0</div>
+            <div class="muted">Today</div>
+        </div>
+
+        <div class="card">
+            <div class="stat-top">Avg. first response</div>
+            <div class="stat-value" id="activityAvgFirstResponse">N/A</div>
+            <div class="trend" id="activityResponseLabel">Today's response time</div>
+        </div>
+
+    </div>
+
+<div class="card">
+    <h3>Recent activity log</h3>
+    <div class="table-wrap" style="border:0">
+        <table>
+            <thead>
+                <tr>
+                    <th>Activity</th>
+                    <th>Customer</th>
+                    <th>Channel</th>
+                    <th>Time</th>
+                    <th>Result</th>
+                </tr>
+            </thead>
+            <tbody id="activityBody">
+                <tr>
+                    <td>Replied to customer</td>
+                    <td>Fatima Akter</td>
+                    <td>WhatsApp</td>
+                    <td>12 min ago</td>
+                    <td><span class="tag green">Sent</span></td>
+                </tr>
+                <tr>
+                    <td>Resolved conversation</td>
+                    <td>Sabbir Ahmed</td>
+                    <td>WhatsApp</td>
+                    <td>1 hour ago</td>
+                    <td><span class="tag green">Resolved</span></td>
+                </tr>
+                <tr>
+                    <td>Replied to customer</td>
+                    <td>Tanvir Hasan</td>
+                    <td>Messenger</td>
+                    <td>2 hours ago</td>
+                    <td><span class="tag green">Sent</span></td>
+                </tr>
+                <tr>
+                    <td>Conversation assigned</td>
+                    <td>Maliha Islam</td>
+                    <td>Messenger</td>
+                    <td>3 hours ago</td>
+                    <td><span class="tag orange">Assigned</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</section>
 
 <section class="view" id="view-profile"><div class="page-head"><div><h1>My Profile</h1><p>Manage your personal profile information.</p></div></div><div class="card" style="max-width:650px"><div class="person" style="margin-bottom:20px"><div class="avatar" style="width:54px;height:54px">SA</div><div><strong>Sarah Ahmed</strong><div class="muted">Support Agent · SocialDesk</div></div></div><label class="muted">Full name</label><input class="field" id="profileName" style="width:100%;margin:7px 0 14px" value="Sarah Ahmed"><label class="muted">Email address</label><input class="field" id="profileEmail" style="width:100%;margin:7px 0 14px" value="sarah@example.com"><label class="muted">Role</label><input class="field" style="width:100%;margin:7px 0 14px" value="Support Agent" disabled><button class="btn primary" onclick="saveProfile()">Save Profile</button><p class="muted" style="font-size:11px;margin-top:15px">Your account role and access permissions can only be changed by an Admin.</p></div></section>
 </div></main></div>
@@ -97,11 +348,298 @@
 
 
 let conversations = [];
-let selectedId=1;const activityRows=[];
-function showView(n){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+n).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===n));document.getElementById('crumbCurrent').textContent=({dashboard:'My Dashboard',inbox:'All Conversations',contacts:'Contacts',activity:'My Activity',profile:'My Profile'})[n];if(n==='inbox')renderConversations();if(n==='contacts')renderContacts();window.scrollTo(0,0)}
+const currentUserId = Number("{{ request.user.id }}");
+
+let selectedId = 1;
+const activityRows = [];
+let myActivityData = null;
+
+function showView(n){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+n).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===n));document.getElementById('crumbCurrent').textContent=({dashboard:'My Dashboard',inbox:'All Conversations',contacts:'Contacts',activity:'My Activity',profile:'My Profile'})[n];if(n==='inbox')renderConversations();if(n==='contacts')renderContacts();
+if(n==='profile')loadMyProfile();if(n === 'activity') loadMyActivity();window.scrollTo(0,0)}
 document.querySelectorAll('.nav button[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 function notify(m){let t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(window.tt);window.tt=setTimeout(()=>t.classList.remove('show'),2400)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+
+
+function updateStaffStats(allConversations) {
+    const openCount = allConversations.filter(c =>
+        c.status === 'open'
+    ).length;
+
+    const pendingCount = allConversations.filter(c => {
+        const messages = [...(c.messages || [])]
+            .filter(m => m.created_at)
+            .sort((a, b) =>
+                new Date(a.created_at) - new Date(b.created_at)
+            );
+
+        if (!messages.length || c.status !== 'open') {
+            return false;
+        }
+
+        return messages[messages.length - 1].message_type === 'incoming';
+    }).length;
+
+    const now = new Date();
+
+    const isToday = date =>
+        date.getFullYear() === now.getFullYear()
+        && date.getMonth() === now.getMonth()
+        && date.getDate() === now.getDate();
+
+    const resolvedTodayCount = allConversations.filter(c => {
+        if (c.status !== 'closed' || !c.resolved_at) return false;
+
+        return isToday(new Date(c.resolved_at));
+    }).length;
+
+    // Today's customer messages and their staff replies
+    const responseTimes = [];
+    const responseDetails = [];
+
+    allConversations.forEach(c => {
+        const messages = [...(c.messages || [])]
+            .filter(m => m.created_at)
+            .sort((a, b) =>
+                new Date(a.created_at) - new Date(b.created_at)
+            );
+
+        let incomingTime = null;
+
+        messages.forEach(m => {
+            if (m.message_type === 'incoming') {
+                const messageTime = new Date(m.created_at);
+
+                incomingTime = isToday(messageTime)
+                    ? messageTime
+                    : null;
+
+            } else if (
+                m.message_type === 'outgoing' &&
+                incomingTime !== null
+            ) {
+                const replyTime =
+                    new Date(m.created_at) - incomingTime;
+
+                if (replyTime >= 0) {
+                    responseTimes.push(replyTime);
+
+                    responseDetails.push({
+                        customerMessageTime: incomingTime.toISOString(),
+                        staffReplyTime: new Date(m.created_at).toISOString(),
+                        responseMinutes: Math.round(replyTime / 60000)
+                    });
+                }
+
+                incomingTime = null;
+            }
+        });
+    });
+
+    const averageMs = responseTimes.length
+        ? responseTimes.reduce((sum, time) => sum + time, 0)
+            / responseTimes.length
+        : null;
+
+    let averageText = '—';
+
+    if (averageMs !== null) {
+        const totalSeconds = Math.round(averageMs / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+
+        averageText = minutes > 0
+            ? `${minutes}m ${seconds}s`
+            : `${seconds}s`;
+    }
+
+    document.getElementById('myOpenConversations').textContent = openCount;
+    document.getElementById('pendingReplies').textContent = pendingCount;
+    document.getElementById('resolvedToday').textContent = resolvedTodayCount;
+    document.getElementById('avgResponseTime').textContent = averageText;
+
+    console.log('STAFF DASHBOARD STATS:', {
+        openCount,
+        pendingCount,
+        resolvedTodayCount,
+        averageText,
+        responseSamples: responseTimes.length
+    });
+
+    console.table(responseDetails);
+}
+
+function updateWeeklyActivity(allConversations) {
+    const now = new Date();
+
+    // Current week starts Monday at 12:00 AM (local time)
+    const weekStart = new Date(now);
+    weekStart.setHours(0, 0, 0, 0);
+    weekStart.setDate(
+        weekStart.getDate() - ((weekStart.getDay() + 6) % 7)
+    );
+
+    const isThisWeek = value => {
+        if (!value) return false;
+        const date = new Date(value);
+        return !isNaN(date) && date >= weekStart && date <= now;
+    };
+
+    let handledCount = 0;
+    let resolvedCount = 0;
+    let responseSamples = 0;
+    let targetMetCount = 0;
+
+    allConversations.forEach(c => {
+        const messages = (c.messages || [])
+            .filter(m => m.created_at)
+            .slice()
+            .sort((a, b) =>
+                new Date(a.created_at) - new Date(b.created_at)
+            );
+
+        // Conversations handled this week
+        const hasStaffReplyThisWeek = messages.some(m =>
+            m.message_type === 'outgoing' &&
+            isThisWeek(m.created_at)
+        );
+
+        if (hasStaffReplyThisWeek) {
+            handledCount++;
+        }
+
+        // Conversations resolved this week
+        if (isThisWeek(c.resolved_at)) {
+            resolvedCount++;
+        }
+
+        // Response time: incoming message followed by first outgoing reply
+        let pendingIncoming = null;
+
+        messages.forEach(m => {
+            if (!isThisWeek(m.created_at)) return;
+
+            if (m.message_type === 'incoming') {
+                pendingIncoming = new Date(m.created_at);
+            } else if (
+                m.message_type === 'outgoing' &&
+                pendingIncoming
+            ) {
+                const seconds =
+                    (new Date(m.created_at) - pendingIncoming) / 1000;
+
+                if (seconds >= 0) {
+                    responseSamples++;
+
+                    if (seconds <= 300) {
+                        targetMetCount++;
+                    }
+                }
+
+                pendingIncoming = null;
+            }
+        });
+    });
+
+    const targetPercentage = responseSamples
+        ? Math.round((targetMetCount / responseSamples) * 100)
+        : 0;
+
+    document.getElementById('weeklyHandledCount').textContent =
+        handledCount;
+
+    document.getElementById('weeklyResolvedCount').textContent =
+        resolvedCount;
+
+    document.getElementById('weeklyResponseTarget').textContent =
+        targetPercentage + '%';
+
+    document.getElementById('weeklyHandledBar').style.width =
+        (handledCount > 0 ? 100 : 0) + '%';
+
+    document.getElementById('weeklyResolvedBar').style.width =
+        (handledCount > 0
+            ? Math.min(100, (resolvedCount / handledCount) * 100)
+            : 0) + '%';
+
+    document.getElementById('weeklyResponseBar').style.width =
+        targetPercentage + '%';
+
+    console.log('WEEKLY ACTIVITY:', {
+        handledCount,
+        resolvedCount,
+        responseSamples,
+        targetMetCount,
+        targetPercentage
+    });
+}
+
+function renderRecentActivity(allConversations) {
+    const container = document.getElementById('recentActivityList');
+
+    const activities = [];
+
+    allConversations.forEach(c => {
+        const customerName = c.customer_name || 'Customer';
+        const platform = c.platform_name || 'Unknown';
+
+        (c.messages || []).forEach(m => {
+            if (m.message_type === 'outgoing') {
+                activities.push({
+                    time: new Date(m.created_at),
+                    text: `You replied to <strong>${customerName}</strong>`,
+                    platform: platform,
+                    color: 'var(--blue)'
+                });
+            }
+        });
+
+        if (c.resolved_at) {
+            activities.push({
+                time: new Date(c.resolved_at),
+                text: `You resolved <strong>${customerName}</strong>'s issue`,
+                platform: platform,
+                color: 'var(--green)'
+            });
+        }
+    });
+
+    activities.sort((a, b) => b.time - a.time);
+
+    const recent = activities.slice(0, 5);
+
+    if (!recent.length) {
+        container.innerHTML = '<div class="muted">No recent activity yet.</div>';
+        return;
+    }
+
+    container.innerHTML = recent.map(a => {
+        const seconds = Math.max(0, Math.floor((Date.now() - a.time) / 1000));
+        let ago;
+
+        if (seconds < 60) {
+            ago = 'Just now';
+        } else if (seconds < 3600) {
+            ago = Math.floor(seconds / 60) + ' minutes ago';
+        } else if (seconds < 86400) {
+            ago = Math.floor(seconds / 3600) + ' hours ago';
+        } else {
+            ago = Math.floor(seconds / 86400) + ' days ago';
+        }
+
+        return `
+            <div class="activity-item">
+                <span class="dot" style="background:${a.color}"></span>
+                <div>
+                    <p>${a.text}</p>
+                    <small>${a.platform} · ${ago}</small>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
 async function loadMyConversations() {
     try {
         const response = await fetch('/api/conversations/', {
@@ -119,6 +657,28 @@ async function loadMyConversations() {
             ? data
             : (data.results || []);
 
+        document.getElementById('allConversationsCount').textContent =
+            allConversations.length;
+        
+        console.log('RESOLVED DATA CHECK:', allConversations.map(c => ({
+            id: c.id,
+            status: c.status,
+            resolved_at: c.resolved_at,
+            assigned_to_name: c.assigned_to_name
+        })));
+        allConversations.forEach(c => {
+            console.log('MESSAGE DIRECTION:', (c.messages || []).map(m => ({
+                content: m.content,
+                direction: m.direction,
+                message_type: m.message_type
+            })));
+        });
+
+        
+        updateStaffStats(allConversations);
+        updateWeeklyActivity(allConversations);
+        renderRecentActivity(allConversations);
+
         conversations = allConversations.map(c => ({
             id: c.id,
             name: c.customer_name,
@@ -128,9 +688,13 @@ async function loadMyConversations() {
                 ? c.messages[c.messages.length - 1].content
                 : 'No messages yet',
             status: c.status === 'closed' ? 'Resolved' : 'Open',
+
+            assigned_to_id: c.assigned_to,
+
             agent: c.assigned_to_name || 'Unassigned',
+
             messages: (c.messages || []).map(m => [
-                m.direction === 'outgoing' ? 'mine' : 'them',
+                m.message_type === 'outgoing' ? 'mine' : 'them',
                 m.content,
                 m.created_at || ''
             ])
@@ -145,6 +709,8 @@ async function loadMyConversations() {
         notify(error.message);
     }
 }
+
+
 
 
 function renderConversations() {
@@ -191,6 +757,7 @@ function renderConversations() {
                             ${esc(c.status)}
                         </span>
                     </div>
+
                 </div>
             `).join('')
             : '<div class="empty">No conversations found.</div>';
@@ -207,10 +774,46 @@ function renderConversations() {
     }
 }
 
+
+async function takeConversation(id) {
+    try {
+        const csrfToken = document.querySelector(
+            '[name=csrfmiddlewaretoken]'
+        ).value;
+
+        const response = await fetch(`/api/conversations/${id}/`, {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({
+                assigned_to: currentUserId
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(
+                errorData.detail || 'Could not take this conversation.'
+            );
+        }
+
+        selectedId = id;
+        await loadMyConversations();
+        notify('Conversation assigned to you successfully.');
+
+    } catch (error) {
+        notify(error.message);
+    }
+}
+
 function selectConversation(id){selectedId=id;renderConversations()}
 
+
 function renderChat() {
-    let c = conversations.find(x => x.id === selectedId);
+    const c = conversations.find(x => x.id === selectedId);
     if (!c) return;
 
     document.getElementById('chatAvatar').textContent =
@@ -221,35 +824,81 @@ function renderChat() {
     document.getElementById('detailName').textContent = c.name;
     document.getElementById('detailChannel').textContent = c.platform;
     document.getElementById('detailStatus').textContent = c.status;
+    document.getElementById('detailAgent').textContent =
+        c.agent || 'Unassigned';
+    // Staff conversation reply permission
+    const assignedUserId = c.assigned_to_id == null
+        ? ''
+        : String(c.assigned_to_id);
 
-    document.getElementById('detailStatus').className =
-        'tag ' + (c.status === 'Resolved' ? 'green' : c.status === 'Pending' ? 'orange' : '');
+    const isUnassigned = assignedUserId === '';
+    const isMyConversation =
+        assignedUserId === String(currentUserId);
 
-    document.getElementById('detailAgent').textContent = c.agent;
+    // Unassigned or my own conversation: can reply
+    const canReply = isUnassigned || isMyConversation;
+
+    const replyInput = document.getElementById('replyInput');
+    const sendReplyBtn = document.getElementById('sendReplyBtn');
+
+    replyInput.disabled = !canReply;
+    sendReplyBtn.disabled = !canReply;
+
+    if (!canReply) {
+        replyInput.placeholder = 'Assigned to ' + c.agent;
+    } else {
+        replyInput.placeholder = 'Write a reply...';
+    }
+
+
+
     document.getElementById('detailHandle').textContent = c.handle;
 
-    const resolveBtn = document.getElementById('resolveBtn');
+    document.getElementById('detailStatus').className =
+        'tag ' + (c.status === 'Resolved' ? 'green' : '');
 
+    const resolveBtn = document.getElementById('resolveBtn');
     resolveBtn.textContent = c.status === 'Resolved'
         ? 'Resolved'
         : 'Mark resolved';
-
     resolveBtn.disabled = c.status === 'Resolved';
-    resolveBtn.style.opacity = c.status === 'Resolved' ? '0.5' : '1';
 
     const chatBody = document.getElementById('chatBody');
-
     chatBody.innerHTML = '';
 
     (c.messages || []).forEach(m => {
+        const isOutgoing = m[0] === 'mine';
+
         const bubble = document.createElement('div');
-        bubble.className = 'message ' + m[0];
-        bubble.textContent = m[1];
+        bubble.className = isOutgoing ? 'bubble mine' : 'bubble';
+
+        const sender = document.createElement('small');
+        sender.textContent = isOutgoing ? 'You (Staff)' : c.name;
+
+        const messageText = document.createElement('div');
+        messageText.textContent = m[1];
+
+        bubble.appendChild(sender);
+        bubble.appendChild(messageText);
+
+        if (m[2]) {
+            const time = document.createElement('small');
+            const date = new Date(m[2]);
+
+            time.textContent = isNaN(date.getTime())
+                ? m[2]
+                : date.toLocaleString();
+
+            bubble.appendChild(time);
+        }
+
         chatBody.appendChild(bubble);
     });
 
     chatBody.scrollTop = chatBody.scrollHeight;
 }
+
+
 
 
 async function sendReply() {
@@ -290,7 +939,8 @@ async function sendReply() {
             },
             body: JSON.stringify({
                 to: c.handle,
-                message: value
+                message: value,
+                conversation_id: c.id
             })
         });
 
@@ -314,41 +964,239 @@ async function sendReply() {
         notify(error.message);
     }
 }
+
+
 function toggleResolve(){let c=conversations.find(x=>x.id===selectedId);c.status=c.status==='Resolved'?'Open':'Resolved';activityRows.unshift([c.status==='Resolved'?'Resolved conversation':'Reopened conversation',c.name,c.platform,'Just now',c.status]);renderChat();renderConversations();renderActivity();notify('Conversation status updated in demo')}
 function renderContacts(){let q=(document.getElementById('contactSearch')?.value||'').toLowerCase(),p=document.getElementById('contactPlatform')?.value||'all';let rows=conversations.filter(c=>(c.name.toLowerCase().includes(q)||c.handle.toLowerCase().includes(q))&&(p==='all'||c.platform===p));document.getElementById('contactsBody').innerHTML=rows.map(c=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.handle)}</td><td><span class="platform ${c.platform==='WhatsApp'?'wa':c.platform==='Messenger'?'ms':'ig'}">${c.platform}</span></td><td>${c.messages.length}</td><td>${c.status==='Resolved'?'Yesterday':'Today'}</td><td><button class="btn small" onclick="openChat(${c.id})">Open chat</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No contacts found.</td></tr>'}
 function openChat(id){selectedId=id;showView('inbox')}
-function renderPriority(){let rows=conversations.filter(c=>c.status!=='Resolved').slice(0,4);document.getElementById('priorityList').innerHTML=rows.map(c=>`<div class="activity-item"><span class="dot" style="background:${c.status==='Pending'?'var(--orange)':'var(--accent)'}"></span><div style="flex:1"><div class="row-between"><p><strong>${esc(c.name)}</strong></p><span class="tag ${c.status==='Pending'?'orange':''}">${c.status}</span></div><small>${c.platform} · ${esc(c.last)}</small><div style="margin-top:7px"><button class="btn small" onclick="openChat(${c.id})">Reply now</button></div></div></div>`).join('')}
-function renderActivity(){let base=[['Replied to customer','Fatima Akter','WhatsApp','12 min ago','Sent'],['Resolved conversation','Sabbir Ahmed','WhatsApp','1 hour ago','Resolved'],['Replied to customer','Tanvir Hasan','Messenger','2 hours ago','Sent'],...activityRows];document.getElementById('activityBody').innerHTML=base.map(r=>`<tr>${r.map((v,i)=>`<td>${i===4?`<span class="tag ${v==='Resolved'||v==='Sent'?'green':'orange'}">${esc(v)}</span>`:esc(v)}</td>`).join('')}</tr>`).join('')}
-function saveProfile(){let n=document.getElementById('profileName').value.trim();if(!n){notify('Name cannot be empty');return}document.querySelector('.profile-mini strong').textContent=n;notify('Profile updated in demo')}
-function exportActivity(){let rows=[['Activity','Customer','Channel','Time','Result'],...activityRows];let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.href=u;a.download='my-activity.csv';a.click();URL.revokeObjectURL(u);notify('Activity CSV exported')}
-// Load and update staff availability
-async function loadMyAvailability() {
+function renderPriority() {
+    const rows = conversations.filter(c => {
+        if (c.status === 'Resolved') return false;
+        if (!c.messages || c.messages.length === 0) return false;
+
+        const lastMessage = c.messages[c.messages.length - 1];
+
+        return lastMessage[0] === 'them';
+    }).slice(0, 4);
+
+    const container = document.getElementById('priorityList');
+
+    if (rows.length === 0) {
+        container.innerHTML =
+            '<div class="muted">No conversations need a reply.</div>';
+        return;
+    }
+
+    container.innerHTML = rows.map(c => `
+        <div class="activity-item">
+            <span class="dot" style="background:var(--orange)"></span>
+
+            <div style="flex:1">
+                <div class="row-between">
+                    <p><strong>${esc(c.name)}</strong></p>
+                    <span class="tag orange">Needs reply</span>
+                </div>
+
+                <small>${c.platform} · ${esc(c.last)}</small>
+
+                <div style="margin-top:7px">
+                    <button class="btn small" onclick="openChat(${c.id})">
+                        Reply now
+                    </button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+
+async function loadMyActivity() {
     try {
-        const response = await fetch('/api/team-members/', {
+        const response = await fetch('/api/my-activity/', {
+            method: 'GET',
             credentials: 'same-origin'
         });
 
-        if (!response.ok) throw new Error('Unable to load availability');
-
-        const members = await response.json();
-
-        const currentUsername = "{{ request.user.username|escapejs }}";
-
-        const me = members.find(member => member.username === currentUsername);
-
-        if (me) {
-            document.getElementById('availabilitySelect').value =
-                me.availability;
+        if (!response.ok) {
+            throw new Error('Unable to load my activity');
         }
 
+        myActivityData = await response.json();
+
+        document.getElementById('activityHandledToday').textContent =
+            myActivityData.handled_today ?? 0;
+
+        document.getElementById('activityResolvedToday').textContent =
+            myActivityData.resolved_today ?? 0;
+
+        document.getElementById('activityResolutionRate').textContent =
+            `${myActivityData.resolution_rate ?? 0}% of handled`;
+
+        document.getElementById('activityRepliesSent').textContent =
+            myActivityData.replies_sent ?? 0;
+
+        document.getElementById('activityAvgFirstResponse').textContent =
+            myActivityData.avg_first_response || 'N/A';
+
+        document.getElementById('activityResponseLabel').textContent =
+            myActivityData.avg_first_response === 'N/A'
+                ? 'No first response recorded today'
+                : 'Average response time today';
+
+        renderActivity();
+
     } catch (error) {
+        console.error('My Activity error:', error);
         notify(error.message);
     }
 }
 
+
+function renderActivity() {
+    const tbody = document.getElementById('activityBody');
+
+    const activities = myActivityData?.activities || [];
+
+    if (!activities.length) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="empty">
+                    No recent activity found.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = activities.map(row => {
+        const result = row[4] || '';
+
+        let tagClass = 'orange';
+
+        if (result === 'Sent' || result === 'Resolved') {
+            tagClass = 'green';
+        } else if (result === 'Failed') {
+            tagClass = 'red';
+        }
+
+        return `
+            <tr>
+                <td>${esc(row[0])}</td>
+                <td>${esc(row[1])}</td>
+                <td>${esc(row[2])}</td>
+                <td>${esc(row[3])}</td>
+                <td>
+                    <span class="tag ${tagClass}">
+                        ${esc(result)}
+                    </span>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+async function saveProfile() {
+    const fullName = document.getElementById('profileName').value.trim();
+    const email = document.getElementById('profileEmail').value.trim();
+
+    if (!fullName) {
+        notify('Name cannot be empty');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/my-profile/', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector(
+                    '#csrf-form input[name=csrfmiddlewaretoken]'
+                ).value
+            },
+            body: JSON.stringify({
+                full_name: fullName,
+                email: email
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || JSON.stringify(data));
+        }
+
+        notify('Profile updated successfully');
+
+        await loadMyProfile();
+
+    } catch (error) {
+        console.error('Profile save error:', error);
+        notify(error.message);
+    }
+}
+
+
+function exportActivity() {
+    const activities = myActivityData?.activities || [];
+
+    const rows = [
+        ['Activity', 'Customer', 'Channel', 'Time', 'Result'],
+        ...activities
+    ];
+
+    const csv = rows.map(row =>
+        row.map(value =>
+            '"' + String(value).replace(/"/g, '""') + '"'
+        ).join(',')
+    ).join('\n');
+
+    const url = URL.createObjectURL(
+        new Blob([csv], { type: 'text/csv' })
+    );
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'my-activity.csv';
+    link.click();
+
+    URL.revokeObjectURL(url);
+    notify('Activity CSV exported');
+}
+
+
+// Load and update staff availability
+async function loadMyAvailability() {
+    try {
+        const response = await fetch('/api/my-availability/', {
+            credentials: 'same-origin'
+        });
+
+        if (!response.ok) {
+            throw new Error('Unable to load availability');
+        }
+
+        const data = await response.json();
+
+        console.log('SAVED AVAILABILITY FROM API:', data);
+
+        document.getElementById('availabilitySelect').value =
+            data.availability || 'online';
+
+    } catch (error) {
+        console.error('Availability load error:', error);
+    }
+}
+
+
+
 async function updateMyAvailability() {
-    const availability =
-        document.getElementById('availabilitySelect').value;
+    const select = document.getElementById('availabilitySelect');
+
+    if (!select) {
+        notify('Availability selector not found');
+        return;
+    }
 
     try {
         const response = await fetch('/api/my-availability/', {
@@ -361,7 +1209,7 @@ async function updateMyAvailability() {
                 )?.value || ''
             },
             body: JSON.stringify({
-                availability: availability
+                availability: select.value
             })
         });
 
@@ -374,15 +1222,85 @@ async function updateMyAvailability() {
         notify('Availability updated: ' + data.availability);
 
     } catch (error) {
+        console.error('Availability update error:', error);
         notify(error.message);
     }
 }
 
-document.getElementById('availabilitySelect')
-    .addEventListener('change', updateMyAvailability);
 
+
+async function loadMyProfile() {
+    try {
+        const response = await fetch('/api/my-profile/', {
+            method: 'GET',
+            credentials: 'same-origin'
+        });
+
+        if (!response.ok) {
+            throw new Error('Profile load failed');
+        }
+
+        const profile = await response.json();
+
+        const name = profile.full_name || profile.username || 'Staff';
+        document.getElementById('topbarStaffName').textContent = name;
+        const role = profile.role || 'staff';
+
+        // Dashboard greeting
+        const hour = new Date().getHours();
+
+        let greeting = 'Good evening';
+
+        if (hour >= 5 && hour < 12) {
+            greeting = 'Good morning';
+        } else if (hour >= 12 && hour < 17) {
+            greeting = 'Good afternoon';
+        }
+
+        document.getElementById('dashboardGreeting').textContent =
+            `${greeting}, ${name}`;
+
+        // Profile information
+        document.getElementById('profileName').value = name;
+        document.getElementById('profileEmail').value = profile.email || '';
+
+        document.querySelector('#view-profile .person strong').textContent = name;
+
+        document.querySelector('#view-profile .person .muted').textContent =
+            role.charAt(0).toUpperCase() + role.slice(1) + ' · SocialDesk';
+
+        document.querySelector('#view-profile .avatar').textContent =
+            name.split(' ').map(x => x[0]).join('').substring(0, 2).toUpperCase();
+
+        document.querySelector('#view-profile input[disabled]').value =
+            role.charAt(0).toUpperCase() + role.slice(1);
+
+    } catch (error) {
+        console.error('Profile error:', error);
+    }
+}
+
+function updateDashboardGreeting() {
+    const hour = new Date().getHours();
+
+    let greeting;
+
+    if (hour >= 5 && hour < 12) {
+        greeting = 'Good morning 👋';
+    } else if (hour >= 12 && hour < 17) {
+        greeting = 'Good afternoon 👋';
+    } else if (hour >= 17 && hour < 21) {
+        greeting = 'Good evening 👋';
+    } else {
+        greeting = 'Good night 👋';
+    }
+
+    document.getElementById('dashboardGreeting').textContent = greeting;
+}
 loadMyAvailability();
 
 loadMyConversations();
-renderActivity();
+loadMyProfile();
+loadMyActivity();
+updateDashboardGreeting();
 </script></body></html>

@@ -68,7 +68,14 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
   </form>
 <div class="app">
 <aside class="sidebar">
-  <div class="brand"><div class="brand-mark">S</div><div class="brand-copy"><strong>SocialDesk</strong><small>Unified Messaging</small></div></div>
+    <div class="brand" onclick="showView('dashboard')" style="cursor:pointer;">
+        <div class="brand-mark">SS</div>
+
+        <div class="brand-copy">
+            <strong>SocialDesk</strong>
+            <small>SS Academy · Unified Messaging</small>
+        </div>
+    </div>
   <div class="nav-label">WORKSPACE</div>
   <nav class="nav">
     <button class="active" data-view="dashboard"><span class="ico">▦</span><span class="nav-text">Dashboard</span></button>
@@ -89,7 +96,24 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
 </div>
 </aside>
 <main class="main">
-<header class="topbar"><div><div class="crumb">Workspace / <strong id="crumbCurrent">Dashboard</strong></div></div><div class="top-right"><span class="manager-pill">MANAGER ACCESS</span><button class="icon-btn" title="Notifications" onclick="notify('You are all caught up!')">♧</button><div class="avatar">MR</div></div></header>
+<header class="topbar">
+    <div>
+        <div class="crumb">
+            Workspace / <strong id="crumbCurrent">Dashboard</strong>
+        </div>
+    </div>
+
+    <div class="top-right">
+        <span class="top-profile-name" id="managerTopbarName">Manager</span>
+
+        <div class="avatar" id="topbarAvatar">MR</div>
+
+        <form method="post" action="{% url 'logout' %}" class="logout-form">
+            {% csrf_token %}
+            <button type="submit" id="logoutBtn">⇥ Logout</button>
+        </form>
+    </div>
+</header>
 <div class="content">
 <section class="view active" id="view-dashboard">
   <div class="page-head"><div><h1>Manager Dashboard</h1><p>Monitor conversations, team activity and customer support.</p></div><div class="actions"><button class="btn" onclick="showView('reports')">View Reports</button><button class="btn primary" onclick="showView('inbox')">Open Inbox →</button></div></div>
@@ -442,10 +466,54 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:i
     </section>
 
 
-<section class="view" id="view-profile">
-  <div class="page-head"><div><h1>My Profile</h1><p>View and update your manager profile information.</p></div></div>
-  <div class="card" style="max-width:650px"><div class="person" style="margin-bottom:20px"><div class="avatar" style="width:54px;height:54px">MR</div><div><strong>Manager</strong><div class="muted">Manager account · SocialDesk</div></div></div><label class="muted">Full name</label><input class="field" style="width:100%;margin:7px 0 14px" id="profileName" value="Manager"><label class="muted">Email address</label><input class="field" style="width:100%;margin:7px 0 14px" value="manager@example.com"><label class="muted">Role</label><input class="field" style="width:100%;margin:7px 0 14px" value="Manager" disabled><button class="btn primary" onclick="notify('Profile changes saved in this demo')">Save Profile</button><p class="muted" style="font-size:11px;margin-top:15px">Manager access does not include Admin settings, platform connections or security controls.</p></div>
-</section>
+
+    <section class="view" id="view-profile">
+    <div class="page-head">
+        <div>
+        <h1>My Profile</h1>
+        <p>View and update your manager profile information.</p>
+        </div>
+    </div>
+
+    <div class="card" style="max-width:650px">
+        <div class="person" style="margin-bottom:20px">
+        <div class="avatar" id="profileAvatar"
+            style="width:54px;height:54px">M</div>
+
+        <div>
+            <strong id="profileDisplayName">Loading...</strong>
+            <div class="muted" id="profileRole">Loading role...</div>
+        </div>
+        </div>
+
+        <label class="muted">Full name</label>
+        <input class="field" style="width:100%;margin:7px 0 14px"
+            id="profileName" placeholder="Enter your full name">
+
+        <label class="muted">Email address</label>
+        <input class="field" type="email"
+            style="width:100%;margin:7px 0 14px"
+            id="profileEmail" placeholder="Enter your email">
+
+        <label class="muted">Username</label>
+        <input class="field" id="profileUsername"
+            style="width:100%;margin:7px 0 14px" disabled>
+
+        <button class="btn primary" onclick="saveMyProfile()">
+        Save Profile
+        </button>
+
+        <p class="muted" id="profileMessage"
+        style="font-size:12px;margin-top:15px"></p>
+
+        <p class="muted" style="font-size:11px;margin-top:15px">
+        Manager access does not include Admin settings,
+        platform connections or security controls.
+        </p>
+    </div>
+    </section>
+
+
 </div>
 </main>
 </div>
@@ -1194,6 +1262,7 @@ async function renderTeam() {
         console.log("Resolved conversations:",
             conversations.filter(c => c.status === 'closed')
         );
+        
 
         console.log("Team member IDs:",
             members.map(m => ({
@@ -1551,11 +1620,16 @@ async function addTeamMember() {
 function renderPerformance(){document.getElementById('performanceBars').innerHTML=team.map(m=>`<div class="bar-row"><div class="bar-label"><span>${escapeHtml(m[0])}</span><strong>${m[4]} resolved</strong></div><div class="bar-track"><span style="width:${Math.min(100,Number(m[4])*10+10)}%"></span></div></div>`).join('')}
 function exportTable(bodyId,filename){const rows=[...document.querySelectorAll('#'+bodyId+' tr')].map(tr=>[...tr.children].map(td=>'"'+td.innerText.replace(/"/g,'""')+'"').join(','));downloadCsv(filename,rows.join('\n'))}
 
+
 function getReportPeriodStart() {
     const period = document.getElementById('reportPeriod').value;
     const now = new Date();
-    const start = new Date(now);
 
+    if (period === 'all') {
+        return null;
+    }
+
+    const start = new Date(now);
     start.setHours(0, 0, 0, 0);
 
     if (period === 'today') {
@@ -1565,6 +1639,7 @@ function getReportPeriodStart() {
     if (period === 'week') {
         const day = start.getDay();
         const diff = day === 0 ? 6 : day - 1;
+
         start.setDate(start.getDate() - diff);
         return start;
     }
@@ -1576,6 +1651,7 @@ function getReportPeriodStart() {
 
     return null;
 }
+
 
 
 function isInsideReportPeriod(dateValue, start) {
@@ -1592,10 +1668,11 @@ function isInsideReportPeriod(dateValue, start) {
 
 
 
+
 function getReportData() {
     const start = getReportPeriodStart();
 
-    // নির্বাচিত সময়ে Incoming Message পাওয়া Conversation
+    // Incoming Message পাওয়া Conversation
     const incoming = conversations.filter(c =>
         (c.messages || []).some(m =>
             m[0] === 'them' &&
@@ -1632,36 +1709,25 @@ function getReportData() {
     });
 
     // Average Response Time
-    let responseTimes = [];
+    const responseTimes = [];
 
     conversations.forEach(c => {
         const messages = [...(c.messages || [])]
             .filter(m =>
-                m[3] &&
-                !isNaN(new Date(m[3]).getTime())
+                m[3] && !isNaN(new Date(m[3]).getTime())
             )
             .sort((a, b) =>
                 new Date(a[3]) - new Date(b[3])
             );
 
         messages.forEach((message, index) => {
-
-            // Incoming Message হতে হবে
             if (message[0] !== 'them') return;
-
-            // নির্বাচিত Reporting Period-এর মধ্যে হতে হবে
-            if (!isInsideReportPeriod(message[3], start)) {
-                return;
-            }
+            if (!isInsideReportPeriod(message[3], start)) return;
 
             let firstReply = null;
 
-            // Incoming Message-এর পর প্রথম Reply খুঁজবে
             for (let j = index + 1; j < messages.length; j++) {
-
-                if (messages[j][0] === 'them') {
-                    break;
-                }
+                if (messages[j][0] === 'them') break;
 
                 if (messages[j][0] === 'mine') {
                     firstReply = messages[j];
@@ -1776,6 +1842,7 @@ function exportReport() {
 
     const rows = [
         ['Metric', 'Value'],
+        ['Reporting period', document.getElementById('reportPeriod').value],
         ['Incoming conversations', report.incoming.length],
         ['Resolved conversations', report.resolved.length],
         ['Resolution rate', `${report.resolutionRate}%`],
@@ -1793,7 +1860,115 @@ function exportReport() {
 
     downloadCsv('manager-report.csv', csv);
 }
+
 function downloadCsv(name,data){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);notify('CSV export prepared')}
+
+function getProfileCsrfToken() {
+    const cookie = document.cookie
+        .split('; ')
+        .find(row => row.startsWith('csrftoken='));
+
+    return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
+}
+
+
+async function loadMyProfile() {
+    const message = document.getElementById('profileMessage');
+
+    try {
+        const response = await fetch('/api/my-profile/', {
+            credentials: 'same-origin'
+        });
+
+        if (!response.ok) {
+            throw new Error('Profile could not be loaded.');
+        }
+
+        const data = await response.json();
+
+        document.getElementById('profileName').value = data.full_name || '';
+        document.getElementById('profileEmail').value = data.email || '';
+        document.getElementById('profileUsername').value = data.username || '';
+
+        document.getElementById('profileDisplayName').textContent =
+            data.full_name || data.username;
+
+        document.getElementById('profileRole').textContent =
+            (data.role || 'manager').charAt(0).toUpperCase() +
+            (data.role || 'manager').slice(1) + ' account · SocialDesk';
+
+        const initials = (data.full_name || data.username || 'M')
+            .trim()
+            .split(/\s+/)
+            .map(part => part[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase();
+
+        document.getElementById('profileAvatar').textContent = initials;
+
+        const topbarAvatar = document.getElementById('topbarAvatar');
+
+        if (topbarAvatar) {
+            topbarAvatar.textContent = initials;
+        }
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+
+async function saveMyProfile() {
+    const message = document.getElementById('profileMessage');
+
+    const fullName = document.getElementById('profileName').value.trim();
+    const email = document.getElementById('profileEmail').value.trim();
+
+    if (!fullName) {
+        message.textContent = 'Full name is required.';
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/my-profile/', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getProfileCsrfToken()
+            },
+            body: JSON.stringify({
+                full_name: fullName,
+                email: email
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Profile update failed.');
+        }
+
+        message.textContent = 'Profile updated successfully.';
+
+        document.getElementById('profileDisplayName').textContent =
+            data.full_name;
+
+        const initials = data.full_name.trim()
+            .split(/\s+/).map(part => part[0]).join('').slice(0, 2);
+
+        document.getElementById('profileAvatar').textContent =
+            initials.toUpperCase();
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+loadMyProfile();
+
+
 renderConversations();
 renderContacts();
 
