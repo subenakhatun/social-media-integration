@@ -228,5 +228,10 @@ class WorkspaceSettingSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = WorkspaceSetting
-        fields = ['id', 'academy_name', 'updated_at']
+        fields = [
+            'id',
+            'academy_name',
+            'admin_display_name',
+            'updated_at'
+        ]
         read_only_fields = ['id', 'updated_at']

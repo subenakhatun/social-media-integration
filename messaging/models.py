@@ -239,6 +239,11 @@ class WorkspaceSetting(models.Model):
         default='SS Academy'
     )
 
+    admin_display_name = models.CharField(
+        max_length=150,
+        default='Admin'
+    )
+
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):

@@ -381,7 +381,7 @@ th{color:var(--muted);font-weight:500}
 
             <div id="adminDropdownMenu" class="admin-menu" hidden>
                 <div class="admin-menu-user">
-                    <strong>{{ request.user.username }}</strong>
+                    <strong id="adminMenuUsername">{{ request.user.username }}</strong>
                     <small>Administrator</small>
                 </div>
                 <div class="admin-menu-divider"></div>
@@ -574,16 +574,63 @@ th{color:var(--muted);font-weight:500}
 <!-- SETTINGS PAGE -->
 <section class="view" id="view-settings">
 <div class="content">
+    
     <div class="card" style="max-width:700px">
         <h2 class="section-title">Platform Connections</h2>
-        <div class="platform-setting"><div>🟢 <b>WhatsApp</b><div class="muted small">WhatsApp Business API</div></div><span class="status-pill">Backend configured</span></div>
-        <div class="platform-setting"><div>🔵 <b>Facebook Messenger</b><div class="muted small">Messenger Platform API</div></div><span class="status-pill" style="background:#493c20;color:#f3cb79">Not connected</span></div>
-        <div class="platform-setting"><div>📸 <b>Instagram</b><div class="muted small">Instagram Messaging API</div></div><span class="status-pill" style="background:#493c20;color:#f3cb79">Not connected</span></div>
+
+        <div class="platform-setting">
+            <div>
+                🟢 <b>WhatsApp</b>
+                <div class="muted small" id="whatsappConnectionDetails">
+                    Checking API connection...
+                </div>
+            </div>
+            <span class="status-pill" id="whatsappConnectionStatus">
+                Checking...
+            </span>
+        </div>
+
+        <div class="platform-setting">
+            <div>
+                🔵 <b>Facebook Messenger</b>
+                <div class="muted small">Messenger Platform API</div>
+            </div>
+            <span class="status-pill"
+                style="background:#493c20;color:#f3cb79">
+                Not connected
+            </span>
+        </div>
+
+        <div class="platform-setting">
+            <div>
+                📸 <b>Instagram</b>
+                <div class="muted small">Instagram Messaging API</div>
+            </div>
+            <span class="status-pill"
+                style="background:#493c20;color:#f3cb79">
+                Not connected
+            </span>
+        </div>
     </div>
+
     <div class="card" style="max-width:700px;margin-top:18px">
         <h2 class="section-title">Workspace Settings</h2>
-        <div class="form-group"><label>Academy Name</label><input value="SS Academy"></div>
-        <div class="form-group"><label>Admin Display Name</label><input value="Admin"></div>
+        <div class="form-group">
+            <label>Academy Name</label>
+            <input
+                type="text"
+                id="academyNameInput"
+                value="SS Academy"
+            >
+        </div>
+        <div class="form-group">
+            <label>Admin Display Name</label>
+            <input
+                type="text"
+                id="adminDisplayNameInput"
+                value="Admin"
+            >
+        </div>
         <button class="btn primary" id="saveSettings">Save Settings</button>
     </div>
 </div>
@@ -1444,6 +1491,53 @@ async function editMember(id) {
 }
 
 
+async function loadWhatsAppHealth() {
+    const statusElement = document.getElementById(
+        "whatsappConnectionStatus"
+    );
+
+    const detailsElement = document.getElementById(
+        "whatsappConnectionDetails"
+    );
+
+    try {
+        const response = await fetch("/api/whatsapp-health/", {
+            method: "GET",
+            credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Health check failed");
+        }
+
+        if (data.api_connected) {
+            statusElement.textContent = "Test API Connected";
+            statusElement.style.background = "#174b35";
+            statusElement.style.color = "#8df0b5";
+
+            detailsElement.textContent =
+                `${data.phone_number || "Test Number"} · Business Verification Pending`;
+        } else {
+            statusElement.textContent = data.status || "Not Connected";
+            statusElement.style.background = "#493c20";
+            statusElement.style.color = "#f3cb79";
+
+            detailsElement.textContent =
+                data.error || "Meta API connection unavailable";
+        }
+
+    } catch (error) {
+        statusElement.textContent = "Connection Error";
+        statusElement.style.background = "#493c20";
+        statusElement.style.color = "#f3cb79";
+
+        detailsElement.textContent = error.message;
+    }
+}
+
+
 async function deleteMember(id) {
     const member = team.find(m => m.id === id);
     if (!member) return;
@@ -1552,8 +1646,71 @@ $("saveMemberBtn").addEventListener("click", async () => {
     }
 });
 
-$("saveSettings").addEventListener("click",()=>{
- alert("These settings are currently a frontend demo. Database saving will be connected later.");
+async function loadWorkspaceSettings() {
+    try {
+        const response = await fetch("/api/workspace-settings/", {
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error("Could not load workspace settings");
+        }
+
+        const data = await response.json();
+
+        $("academyNameInput").value = data.academy_name || "";
+        $("adminDisplayNameInput").value =
+            data.admin_display_name || "Admin";
+        $("adminUsername").textContent =
+            data.admin_display_name || "Admin";
+
+        $("adminMenuUsername").textContent =
+            data.admin_display_name || "Admin";
+    } catch (error) {
+        console.error("Workspace Settings Loading Error:", error);
+        alert("Could not load workspace settings.");
+    }
+}
+
+
+$("saveSettings").addEventListener("click", async () => {
+
+    const academyName = $("academyNameInput").value.trim();
+    const adminDisplayName = $("adminDisplayNameInput").value.trim();
+
+    console.log("Academy Name:", academyName);
+    console.log("Admin Display Name:", adminDisplayName);
+    if (!academyName) {
+        alert("Academy Name cannot be empty.");
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/workspace-settings/", {
+            method: "PATCH",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken")
+            },
+            body: JSON.stringify({
+                academy_name: academyName,
+                admin_display_name: $("adminDisplayNameInput").value.trim()
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(JSON.stringify(data));
+        }
+
+        alert("Academy Name saved successfully!");
+
+    } catch (error) {
+        console.error("Workspace Settings Save Error:", error);
+        alert("Settings save failed: " + error.message);
+    }
 });
 
 $("logoutBtn").addEventListener("click",()=>{
@@ -1615,6 +1772,8 @@ loadPlatforms();
 loadTeamMembers();
 renderTeam();
 loadWhatsAppRecipients();
+loadWorkspaceSettings();
+loadWhatsAppHealth();
 </script>
 </body>
 </html>

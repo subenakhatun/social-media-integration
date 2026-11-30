@@ -33,7 +33,8 @@ from .models import (
     Conversation,
     Message,
     CustomerRating,
-    WhatsAppTestRecipient
+    WhatsAppTestRecipient,
+    WorkspaceSetting
 )
 from .serializers import (
     PlatformSerializer,
@@ -466,32 +467,75 @@ def send_messenger_api(request):
 
 
 
+
 @api_view(['GET'])
 @permission_classes([IsAdmin])
 def whatsapp_health_check(request):
+    import requests
     from django.conf import settings
 
-    token_exists = bool(
-        getattr(settings, 'WHATSAPP_ACCESS_TOKEN', '')
+    token = getattr(settings, 'WHATSAPP_ACCESS_TOKEN', '')
+    phone_id = getattr(settings, 'WHATSAPP_PHONE_NUMBER_ID', '')
+    webhook_token = getattr(
+        settings, 'WHATSAPP_WEBHOOK_VERIFY_TOKEN', ''
     )
 
-    phone_id_exists = bool(
-        getattr(settings, 'WHATSAPP_PHONE_NUMBER_ID', '')
-    )
+    token_exists = bool(token)
+    phone_id_exists = bool(phone_id)
+    webhook_token_exists = bool(webhook_token)
 
-    webhook_token_exists = bool(
-        getattr(settings, 'WHATSAPP_WEBHOOK_VERIFY_TOKEN', '')
-    )
-
-    return Response({
+    result = {
         'platform': 'WhatsApp',
         'access_token_configured': token_exists,
         'phone_number_id_configured': phone_id_exists,
         'webhook_verify_token_configured': webhook_token_exists,
         'configuration_complete': (
             token_exists and phone_id_exists and webhook_token_exists
+        ),
+        'api_connected': False,
+        'status': 'Not Configured',
+    }
+
+    if not token_exists or not phone_id_exists:
+        return Response(result)
+
+    url = f"https://graph.facebook.com/v26.0/{phone_id}"
+
+    headers = {
+        'Authorization': f'Bearer {token}'
+    }
+
+    try:
+        response = requests.get(
+            url,
+            headers=headers,
+            params={
+                'fields': 'id,display_phone_number,verified_name'
+            },
+            timeout=15
         )
-    })
+
+        data = response.json()
+
+        if response.ok and data.get('id'):
+            result.update({
+                'api_connected': True,
+                'status': 'Test API Connected',
+                'phone_number': data.get('display_phone_number'),
+                'verified_name': data.get('verified_name'),
+            })
+        else:
+            result['status'] = 'API Connection Failed'
+            result['error'] = data.get('error', {}).get(
+                'message', 'Meta API request failed'
+            )
+
+    except requests.RequestException as error:
+        result['status'] = 'Connection Error'
+        result['error'] = str(error)
+
+    return Response(result)
+
 
 
 
@@ -930,7 +974,6 @@ class WorkspaceSettingView(APIView):
         )
 
         serializer = WorkspaceSettingSerializer(setting)
-
         return Response(serializer.data)
 
     def patch(self, request):
