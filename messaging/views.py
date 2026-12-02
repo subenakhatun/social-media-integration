@@ -903,7 +903,6 @@ def send_messenger_api(request):
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 
-
 # Login
 def login_view(request):
 
@@ -930,9 +929,6 @@ def login_view(request):
         })
 
     return render(request, 'messaging/login.html')
-
-
-
 
 
 # Dashboard

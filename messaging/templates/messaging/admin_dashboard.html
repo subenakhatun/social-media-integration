@@ -811,6 +811,7 @@ async function loadConversations() {
 
                 created_at: m.created_at || null,
                 is_read: m.is_read,
+                status: m.status || '',
                 id: m.id
             }))
         }));
@@ -1287,7 +1288,6 @@ $("replyForm").addEventListener("submit", async e => {
 
         await loadConversations();
 
-        selectedId = id;
         renderInbox();
         
         await loadWhatsAppRecipients();
