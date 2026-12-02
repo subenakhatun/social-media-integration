@@ -59,4 +59,3 @@ class CanManageSettings(BasePermission):
 
     def has_permission(self, request, view):
         return get_user_role(request.user) == 'admin'
-get_user_role
