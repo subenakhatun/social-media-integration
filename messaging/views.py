@@ -532,8 +532,6 @@ def whatsapp_health_check(request):
     return Response(result)
 
 
-
-
 @api_view(['GET', 'POST'])
 @permission_classes([])
 def whatsapp_webhook_verify(request):
@@ -708,8 +706,6 @@ def whatsapp_webhook_verify(request):
         print("WhatsApp messages processed!", flush=True)
 
         return HttpResponse('EVENT_RECEIVED', status=200)
-
-
 
 
 @api_view(['GET', 'POST'])

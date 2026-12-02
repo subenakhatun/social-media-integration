@@ -2,7 +2,6 @@ from django.db import models
 from django.conf import settings
 # Create your models here.
 
-
 # Platform
 class Platform(models.Model):
     name = models.CharField(max_length=50)
@@ -11,7 +10,6 @@ class Platform(models.Model):
 
     def __str__(self):
         return self.name
-
 
 # Customer
 class Customer(models.Model):
@@ -29,28 +27,6 @@ class Customer(models.Model):
 
     def __str__(self):
         return self.name
-
-
-# WhatsApp Test Recipients
-class WhatsAppTestRecipient(models.Model):
-
-    name = models.CharField(max_length=150)
-
-    phone = models.CharField(
-        max_length=20,
-        unique=True
-    )
-
-    is_verified = models.BooleanField(default=False)
-
-    is_active = models.BooleanField(default=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.name} - {self.phone}"
-
-
 
 class Conversation(models.Model):
 
@@ -103,9 +79,7 @@ class Conversation(models.Model):
 
     def __str__(self):
         return f"{self.customer.name} - {self.platform.name}"
-
-    
-
+  
 class CustomerRating(models.Model):
 
     conversation = models.OneToOneField(
@@ -131,8 +105,6 @@ class CustomerRating(models.Model):
 
     def __str__(self):
         return f"{self.customer.name} - {self.rating}/5"
-
-
 
 class Message(models.Model):
 
@@ -197,11 +169,26 @@ class Message(models.Model):
     def __str__(self):
         return f"{self.message_type} - {self.conversation.customer.name}"
 
+# WhatsApp Test Recipients
+class WhatsAppTestRecipient(models.Model):
 
+    name = models.CharField(max_length=150)
+
+    phone = models.CharField(
+        max_length=20,
+        unique=True
+    )
+
+    is_verified = models.BooleanField(default=False)
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.name} - {self.phone}"
 
 # For User Profile 
-
-
 class UserProfile(models.Model):
 
     ROLE_CHOICES = [
@@ -238,7 +225,6 @@ class UserProfile(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.role}"
-
 
 class WorkspaceSetting(models.Model):
     academy_name = models.CharField(
