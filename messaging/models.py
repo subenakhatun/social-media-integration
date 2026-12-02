@@ -31,24 +31,7 @@ class Customer(models.Model):
         return self.name
 
 
-# WhatsApp Test Recipients
-class WhatsAppTestRecipient(models.Model):
 
-    name = models.CharField(max_length=150)
-
-    phone = models.CharField(
-        max_length=20,
-        unique=True
-    )
-
-    is_verified = models.BooleanField(default=False)
-
-    is_active = models.BooleanField(default=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.name} - {self.phone}"
 
 
 
@@ -103,34 +86,6 @@ class Conversation(models.Model):
 
     def __str__(self):
         return f"{self.customer.name} - {self.platform.name}"
-
-    
-
-class CustomerRating(models.Model):
-
-    conversation = models.OneToOneField(
-        Conversation,
-        on_delete=models.CASCADE,
-        related_name='rating'
-    )
-
-    customer = models.ForeignKey(
-        Customer,
-        on_delete=models.CASCADE,
-        related_name='ratings'
-    )
-
-    rating = models.PositiveSmallIntegerField()
-
-    feedback = models.TextField(
-        blank=True,
-        null=True
-    )
-
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.customer.name} - {self.rating}/5"
 
 
 
@@ -240,6 +195,53 @@ class UserProfile(models.Model):
         return f"{self.user.username} - {self.role}"
 
 
+class CustomerRating(models.Model):
+
+    conversation = models.OneToOneField(
+        Conversation,
+        on_delete=models.CASCADE,
+        related_name='rating'
+    )
+
+    customer = models.ForeignKey(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name='ratings'
+    )
+
+    rating = models.PositiveSmallIntegerField()
+
+    feedback = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.customer.name} - {self.rating}/5"
+
+
+
+# WhatsApp Test Recipients
+class WhatsAppTestRecipient(models.Model):
+
+    name = models.CharField(max_length=150)
+
+    phone = models.CharField(
+        max_length=20,
+        unique=True
+    )
+
+    is_verified = models.BooleanField(default=False)
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.name} - {self.phone}"
+        
 class WorkspaceSetting(models.Model):
     academy_name = models.CharField(
         max_length=150,
