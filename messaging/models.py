@@ -28,6 +28,14 @@ class Customer(models.Model):
     def __str__(self):
         return self.name
 
+<<<<<<< HEAD
+=======
+
+
+
+
+
+>>>>>>> 54b89f3c97c113375e233908435cb123032139dd
 class Conversation(models.Model):
 
     STATUS_CHOICES = [
@@ -79,6 +87,7 @@ class Conversation(models.Model):
 
     def __str__(self):
         return f"{self.customer.name} - {self.platform.name}"
+<<<<<<< HEAD
   
 class CustomerRating(models.Model):
 
@@ -105,6 +114,10 @@ class CustomerRating(models.Model):
 
     def __str__(self):
         return f"{self.customer.name} - {self.rating}/5"
+=======
+
+
+>>>>>>> 54b89f3c97c113375e233908435cb123032139dd
 
 class Message(models.Model):
 
@@ -226,6 +239,57 @@ class UserProfile(models.Model):
     def __str__(self):
         return f"{self.user.username} - {self.role}"
 
+<<<<<<< HEAD
+=======
+
+class CustomerRating(models.Model):
+
+    conversation = models.OneToOneField(
+        Conversation,
+        on_delete=models.CASCADE,
+        related_name='rating'
+    )
+
+    customer = models.ForeignKey(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name='ratings'
+    )
+
+    rating = models.PositiveSmallIntegerField()
+
+    feedback = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.customer.name} - {self.rating}/5"
+
+
+
+# WhatsApp Test Recipients
+class WhatsAppTestRecipient(models.Model):
+
+    name = models.CharField(max_length=150)
+
+    phone = models.CharField(
+        max_length=20,
+        unique=True
+    )
+
+    is_verified = models.BooleanField(default=False)
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.name} - {self.phone}"
+        
+>>>>>>> 54b89f3c97c113375e233908435cb123032139dd
 class WorkspaceSetting(models.Model):
     academy_name = models.CharField(
         max_length=150,
