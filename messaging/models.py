@@ -145,24 +145,6 @@ class Message(models.Model):
     def __str__(self):
         return f"{self.message_type} - {self.conversation.customer.name}"
 
-# WhatsApp Test Recipients
-class WhatsAppTestRecipient(models.Model):
-
-    name = models.CharField(max_length=150)
-
-    phone = models.CharField(
-        max_length=20,
-        unique=True
-    )
-
-    is_verified = models.BooleanField(default=False)
-
-    is_active = models.BooleanField(default=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.name} - {self.phone}"
 
 # For User Profile 
 class UserProfile(models.Model):
