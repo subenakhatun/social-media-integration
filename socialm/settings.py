@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'messaging.apps.MessagingConfig',
     'rest_framework',
     'django_filters',
+    'dynamic_form_builder',
    
 ]
 
