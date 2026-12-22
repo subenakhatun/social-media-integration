@@ -12,6 +12,17 @@ main{padding:27px 28px;min-width:0}.top{display:flex;justify-content:space-betwe
 @media(max-width:1200px){.grid{grid-template-columns:230px 1fr}.properties{grid-column:1/-1}.property{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.tip{grid-column:1/-1}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:800px){.app{grid-template-columns:68px 1fr}.sidebar{padding:20px 8px}.brand{justify-content:center;padding:0}.brand>div:not(.logo),nav a span:not(.nav-icon),.side-note{display:none}nav a{justify-content:center;padding:13px 5px}.nav-icon{width:auto}main{padding:18px 12px}.grid{grid-template-columns:1fr}.center{order:1}.library{order:2}.properties{order:3}.property{display:block}.toolbar{align-items:stretch;flex-direction:column}.actions .btn{flex:1}.canvas{padding:10px;min-height:0}.stats{gap:9px}.stat{padding:13px}}
 @media(max-width:540px){.title h1{font-size:19px}.title-icon{width:43px;height:43px}.admin{font-size:0}.avatar{font-size:13px}.fields{grid-template-columns:1fr}.form-field.full,.submit{grid-column:auto}.paper{padding:13px}.hero h2{font-size:18px}.footer{flex-direction:column;gap:8px}.stats{grid-template-columns:1fr 1fr}.detail-grid{grid-template-columns:1fr}.section-head{align-items:flex-start;flex-direction:column}}
+.status.test {
+    background: #fff4e5;
+    color: #b76e00;
+    border: 1px solid #ffdfaa;
+}
+
+.status.real {
+    background: #e8f8ef;
+    color: #16834a;
+    border: 1px solid #b9ebce;
+}
 </style>
 </head>
 <body>
@@ -46,7 +57,17 @@ main{padding:27px 28px;min-width:0}.top{display:flex;justify-content:space-betwe
     <div class="form-field selected" data-label="Full Name"><label>Full Name <span class="req">*</span></label><div class="fake">Enter your full name</div></div><div class="form-field" data-label="Email Address"><label>Email Address <span class="req">*</span></label><div class="fake">Enter your email</div></div><div class="form-field" data-label="Phone Number"><label>Phone Number <span class="req">*</span></label><div class="fake">Enter phone number</div></div><div class="form-field" data-label="Date of Birth"><label>Date of Birth</label><div class="fake">Select date</div></div><div class="form-field full" data-label="Course Interested In"><label>Course Interested In <span class="req">*</span></label><div class="fake">Select Course　⌄</div></div><button class="submit">Submit Registration</button>
    </div></div></div>
   </section>
-  <aside class="panel properties"><div class="panel-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>⚙ Field Properties</span><button class="btn danger small" id="deleteFieldBtn" type="button">Delete</button></div><div class="property"><div class="field"><label for="label">Field Label</label><input id="label" value="Full Name"></div><div class="field"><label for="placeholder">Placeholder</label><input id="placeholder" value="Enter your full name"></div><div class="field"><label for="help">Help Text</label><input id="help" value="Please enter your complete name"></div><div class="toggle-row"><button class="toggle on" id="required"><span></span></button>Required Field</div><div class="field"><label for="fieldWidth">Field Width</label><select id="fieldWidth"><option>100%</option><option>50%</option></select></div><div class="tip"><b>ⓘ Tip</b><br>Drag fields to reorder. Select a field to edit its properties.</div></div></aside>
+  <aside class="panel properties"><div class="panel-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>⚙ Field Properties</span><button class="btn danger small" id="deleteFieldBtn" type="button">Delete</button></div><div class="property"><div class="field"><label for="label">Field Label</label><input id="label" value="Full Name"></div><div class="field"><label for="placeholder">Placeholder</label><input id="placeholder" value="Enter your full name"></div><div class="field"><label for="help">Help Text</label><input id="help" value="Please enter your complete name"></div><div class="toggle-row"><button class="toggle on" id="required"><span></span></button>Required Field</div><div class="field"><label for="fieldWidth">Field Width</label><select id="fieldWidth"><option>100%</option><option>50%</option></select></div>
+    <div class="field" id="optionsField" style="display:none">
+        <label>Dropdown Options</label>
+
+        <div id="optionsList"></div>
+
+        <button type="button" class="btn small" id="addOptionBtn">
+            + Add Option
+        </button>
+    </div>
+    <div class="tip"><b>ⓘ Tip</b><br>Drag fields to reorder. Select a field to edit its properties.</div></div></aside>
  </section>
  <footer class="footer"><span><i class="dot"></i><span id="status">Demo form ready</span></span><span>Fields: <b id="count">5</b> · Sections: <b>1</b></span><span>Theme: <b>Clean Blue</b></span></footer>
 </section>
@@ -59,11 +80,103 @@ main{padding:27px 28px;min-width:0}.top{display:flex;justify-content:space-betwe
 </section>
 
 <section class="page" id="page-submissions">
- <div class="stats"><div class="stat"><div class="stat-top">Total Submissions <span class="stat-icon">▣</span></div><strong id="statSubmissions">173</strong><small>Across all forms</small></div><div class="stat"><div class="stat-top">Pending Review <span class="stat-icon">◷</span></div><strong>18</strong><small>Waiting for review</small></div><div class="stat"><div class="stat-top">Approved <span class="stat-icon">✓</span></div><strong>142</strong><small>Accepted applications</small></div><div class="stat"><div class="stat-top">Rejected <span class="stat-icon">×</span></div><strong>13</strong><small>Not accepted</small></div></div>
- <div class="notice"><b>Demo preview:</b> These are sample submissions to demonstrate the page layout. Real respondent data will appear here after Django models, public form submission and database integration are completed.</div>
+ <strong id="statPendingSubmissions">{{ pending_submissions }}</strong>
+ <strong id="statApprovedSubmissions">{{ approved_submissions }}</strong>
+ <strong id="statRejectedSubmissions">{{ rejected_submissions }}</strong>
+<div class="stats">
+
+    <div class="stat">
+        <div class="stat-top">
+            Total Submissions
+            <span class="stat-icon">▣</span>
+        </div>
+        <strong id="statSubmissions">{{ total_submissions }}</strong>
+        <small>Across all forms</small>
+    </div>
+
+    <div class="stat">
+        <div class="stat-top">
+            Pending Review
+            <span class="stat-icon">◷</span>
+        </div>
+        <strong>{{ pending_submissions }}</strong>
+        <small>Waiting for review</small>
+    </div>
+
+    <div class="stat">
+        <div class="stat-top">
+            Approved
+            <span class="stat-icon">✓</span>
+        </div>
+        <strong>{{ approved_submissions }}</strong>
+        <small>Accepted applications</small>
+    </div>
+
+    <div class="stat">
+        <div class="stat-top">
+            Rejected
+            <span class="stat-icon">×</span>
+        </div>
+        <strong>{{ rejected_submissions }}</strong>
+        <small>Not accepted</small>
+    </div>
+
+</div>
+
  <div class="section-head"><div><h2>Form Submissions</h2><p>Review responses submitted through your published forms.</p></div><button class="btn" onclick="exportSubmissions()">⇩ Export CSV</button></div>
- <div class="filters"><input id="submissionSearch" placeholder="Search name, email or ID..."><select id="submissionFormFilter"><option value="all">All forms</option><option>Student Registration Form</option><option>Seminar Registration</option><option>Python Course Admission</option><option>Workshop Interest Form</option></select><select id="submissionStatusFilter"><option value="all">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select></div>
- <div class="table-wrap"><table class="data-table"><thead><tr><th>Respondent</th><th>Form Name</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead><tbody id="submissionsTable"></tbody></table><div class="empty" id="submissionsEmpty" hidden><div class="empty-icon">▣</div><strong>No submissions found</strong>Try changing your filters.</div><div class="pagination"><span id="submissionsCount">Showing 6 submissions</span><span>Submissions are not limited</span></div></div>
+
+<div class="filters">
+    <input
+        id="submissionSearch"
+        placeholder="Search name, email or ID..."
+    >
+
+    
+    <select id="submissionFormFilter">
+        <option value="all">All forms</option>
+    </select>
+
+
+    <select id="submissionTypeFilter">
+        <option value="all">All Types</option>
+        <option value="test">Test Submission</option>
+        <option value="real">Real Registration</option>
+    </select>
+
+    <select id="submissionStatusFilter">
+        <option value="all">All statuses</option>
+        <option>Pending</option>
+        <option>Approved</option>
+        <option>Rejected</option>
+    </select>
+</div>
+
+ <div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Respondent</th>
+                <th>Form Name</th>
+                <th>Submission Type</th>
+                <th>Submitted</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="submissionsTable"></tbody>
+    </table>
+
+    <div class="empty" id="submissionsEmpty" hidden>
+        <div class="empty-icon">▣</div>
+        <strong>No submissions found</strong>
+        Try changing your filters.
+    </div>
+
+    <div class="pagination">
+        <span id="submissionsCount">Showing 6 submissions</span>
+        <span>Submissions are not limited</span>
+    </div>
+</div>
 </section>
 </main></div>
 <div class="toast" id="toast"></div>
@@ -87,20 +200,738 @@ function notify(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show
 function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$('#page-'+page).classList.add('active');document.querySelectorAll('#sideNav a[data-page]').forEach(a=>a.classList.toggle('active',a.dataset.page===page));const meta={builder:['Form Builder','Create beautiful forms in just a few clicks','▦'], 'my-forms':['My Forms','View, edit and organize all your forms','▤'],submissions:['Form Submissions','Review and manage responses from your forms','▣']};$('#pageTitle').textContent=meta[page][0];$('#pageSubtitle').textContent=meta[page][1];$('#pageIcon').textContent=meta[page][2];if(page==='my-forms')renderForms();if(page==='submissions')renderSubmissions();if(page==='builder')document.body.scrollTop=0;}
 document.querySelectorAll('#sideNav a[data-page]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();showPage(a.dataset.page)}));
 function renderField(el){const type=el.dataset.type||'text',label=el.dataset.label||'Untitled field',ph=el.dataset.placeholder||'',required=el.dataset.required==='true';const labelHtml=type==='divider'?'':type==='heading'?`<div class="layout-heading">${esc(label)}</div>`:type==='paragraph'?`<div class="layout-text">${esc(el.dataset.help||label)}</div>`:`<label>${esc(label)} ${required?'<span class="req">*</span>':''}</label>`;let control='';if(type==='heading'||type==='paragraph')control='';else if(type==='divider')control='<hr>';else if(type==='textarea')control=`<textarea class="form-control" rows="3" placeholder="${esc(ph)}" ${required?'required':''}></textarea>`;else if(type==='select')control=`<select class="form-control" ${required?'required':''}><option value="">${esc(ph||'Select an option')}</option>${(el.dataset.options||'Option 1,Option 2,Option 3').split(',').map(x=>`<option>${esc(x.trim())}</option>`).join('')}</select>`;else if(type==='radio'||type==='checkbox')control=`<div class="choice-list">${(el.dataset.options||'Option 1,Option 2,Option 3').split(',').map((x,i)=>`<label><input type="${type==='radio'?'radio':'checkbox'}" name="choice-${el.dataset.id}" value="${esc(x.trim())}" ${required&&type==='radio'&&i===0?'required':''}> ${esc(x.trim())}</label>`).join('')}</div>`;else if(type==='rating')control='<div class="choice-list">'+[1,2,3,4,5].map(n=>`<label><input type="radio" name="rating-${el.dataset.id}" value="${n}"> ${n}</label>`).join('')+'</div>';else control=`<input class="form-control" type="${esc(type)}" placeholder="${esc(ph)}" ${required?'required':''}>`;const help=el.dataset.help&&!['heading','paragraph'].includes(type)?`<div class="form-help">${esc(el.dataset.help)}</div>`:'';el.innerHTML=labelHtml+control+help;el.classList.toggle('full',el.dataset.width!=='50%');}
-function choose(el){if(!el)return;selected=el;fields.querySelectorAll('.form-field').forEach(x=>x.classList.toggle('selected',x===el));$('#label').value=el.dataset.label||'';$('#placeholder').value=el.dataset.placeholder||'';$('#help').value=el.dataset.help||'';$('#required').classList.toggle('on',el.dataset.required==='true');$('#fieldWidth').value=el.dataset.width||'100%'}
+function choose(el) {
+    if (!el) return;
+
+    selected = el;
+
+    fields.querySelectorAll('.form-field').forEach(x => {
+        x.classList.toggle('selected', x === el);
+    });
+
+    $('#label').value = el.dataset.label || '';
+    $('#placeholder').value = el.dataset.placeholder || '';
+    $('#help').value = el.dataset.help || '';
+
+    $('#required').classList.toggle(
+        'on',
+        el.dataset.required === 'true'
+    );
+
+    $('#fieldWidth').value = el.dataset.width || '100%';
+
+    renderOptions();
+}
+function renderOptions() {
+    if (!selected) return;
+
+    const type = selected.dataset.type;
+
+    const optionsField = $('#optionsField');
+    const optionsList = $('#optionsList');
+
+    if (!['select', 'radio', 'checkbox'].includes(type)) {
+        optionsField.style.display = 'none';
+        return;
+    }
+
+    optionsField.style.display = 'block';
+
+    const options = (selected.dataset.options || 'Option 1,Option 2,Option 3')
+        .split(',')
+        .map(option => option.trim())
+        .filter(Boolean);
+
+    optionsList.innerHTML = options.map((option, index) => `
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+            <input
+                type="text"
+                value="${esc(option)}"
+                data-option-index="${index}"
+                class="option-input"
+                placeholder="Enter option"
+            >
+
+            <button
+                type="button"
+                class="btn danger small"
+                onclick="removeOption(${index})"
+            >×</button>
+        </div>
+    `).join('');
+
+    optionsList.querySelectorAll('.option-input').forEach(input => {
+        input.addEventListener('input', () => {
+            const currentOptions = getCurrentOptions();
+            currentOptions[Number(input.dataset.optionIndex)] = input.value;
+            selected.dataset.options = currentOptions.join(',');
+            renderField(selected);
+        });
+    });
+}
+
+function getCurrentOptions() {
+    return (selected?.dataset.options || 'Option 1,Option 2,Option 3')
+        .split(',')
+        .map(option => option.trim());
+}
+
+function removeOption(index) {
+    if (!selected) return;
+
+    const options = getCurrentOptions();
+    options.splice(index, 1);
+
+    selected.dataset.options = options.join(',');
+
+    renderOptions();
+    renderField(selected);
+}
+
+$('#addOptionBtn').addEventListener('click', () => {
+    if (!selected) return;
+
+    const options = getCurrentOptions();
+    options.push('New Option');
+
+    selected.dataset.options = options.join(',');
+
+    renderOptions();
+    renderField(selected);
+});
 function addField(type){const d=defaults[type]||[type,'Enter your answer','text'];const el=document.createElement('div');el.className='form-field';el.dataset.id='f'+Date.now()+Math.random().toString(16).slice(2);el.dataset.type=d[2];el.dataset.label=d[0];el.dataset.placeholder=d[1];el.dataset.help='';el.dataset.required='false';el.dataset.width='100%';renderField(el);el.draggable=true;fields.insertBefore(el,fields.querySelector('.submit'));choose(el);updateCount();notify(type+' added')}
 function updateCount(){$('#count').textContent=fields.querySelectorAll('.form-field').length}fields.addEventListener('click',e=>{const f=e.target.closest('.form-field');if(f)choose(f)});
 $('#label').addEventListener('input',e=>{if(!selected)return;selected.dataset.label=e.target.value;renderField(selected);choose(selected)});$('#placeholder').addEventListener('input',e=>{if(!selected)return;selected.dataset.placeholder=e.target.value;renderField(selected);choose(selected)});$('#help').addEventListener('input',e=>{if(!selected)return;selected.dataset.help=e.target.value;renderField(selected);choose(selected)});$('#required').addEventListener('click',()=>{if(!selected)return;selected.dataset.required=$('#required').classList.contains('on')?'false':'true';renderField(selected);choose(selected)});$('#fieldWidth').addEventListener('change',e=>{if(!selected)return;selected.dataset.width=e.target.value;selected.classList.toggle('full',e.target.value!=='50%')});$('#deleteFieldBtn').addEventListener('click',()=>{if(!selected||!selected.isConnected){notify('Select a field first');return}const all=[...fields.querySelectorAll('.form-field')],idx=all.indexOf(selected);selected.remove();const rest=[...fields.querySelectorAll('.form-field')];if(rest.length)choose(rest[Math.min(idx,rest.length-1)]);else{selected=null;$('#label').value='';$('#placeholder').value='';$('#help').value='';$('#required').classList.remove('on')}updateCount();notify('Field deleted')});document.querySelectorAll('[data-field]').forEach(b=>b.addEventListener('click',()=>addField(b.dataset.field)));$('#search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('[data-field]').forEach(b=>b.style.display=b.dataset.field.toLowerCase().includes(q)?'flex':'none')});$('#formName').addEventListener('input',e=>$('#previewTitle').textContent=e.target.value||'Untitled Form');
+function getCookie(name) {
+    let cookieValue = null;
+
+    if (document.cookie) {
+        const cookies = document.cookie.split(';');
+
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+
+            if (cookie.startsWith(name + '=')) {
+                cookieValue = decodeURIComponent(
+                    cookie.substring(name.length + 1)
+                );
+                break;
+            }
+        }
+    }
+
+    return cookieValue;
+}
+
+
+const submissionStatusUrlTemplate =
+    "{% url 'dynamic_form_builder:update_submission_status' 123456789 %}";
+
+function updateSubmissionStats() {
+    $('#statSubmissions').textContent = submissions.length;
+
+    $('#statPendingSubmissions').textContent =
+        submissions.filter(s => s.status === 'Pending').length;
+
+    $('#statApprovedSubmissions').textContent =
+        submissions.filter(s => s.status === 'Approved').length;
+
+    $('#statRejectedSubmissions').textContent =
+        submissions.filter(s => s.status === 'Rejected').length;
+}
+
+async function setSubmissionStatus(id, status) {
+    const submission = submissions.find(
+        s => String(s.id) === String(id)
+    );
+
+    if (!submission) return;
+
+    try {
+        const url = submissionStatusUrlTemplate.replace(
+            '123456789',
+            encodeURIComponent(id)
+        );
+
+        const response = await fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                status: status.toLowerCase()
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Status update failed.');
+        }
+
+        submission.status = result.submission.status;
+
+        renderSubmissions();
+        viewSubmission(id);
+
+        notify('Submission ' + status.toLowerCase() + ' successfully!');
+
+    } catch (error) {
+        console.error(error);
+        notify(error.message || 'Could not update submission.');
+    }
+}
+
+
 function serializeCurrent(){return {name:$('#formName').value||'Untitled Form',fields:[...fields.querySelectorAll('.form-field')].map(el=>({...el.dataset}))}}function loadFormData(data){$('#formName').value=data.name;$('#previewTitle').textContent=data.name;fields.querySelectorAll('.form-field').forEach(el=>el.remove());(data.fields||[]).forEach(d=>{const el=document.createElement('div');el.className='form-field';Object.entries(d).forEach(([k,v])=>el.dataset[k]=v);renderField(el);el.draggable=true;fields.insertBefore(el,fields.querySelector('.submit'))});choose(fields.querySelector('.form-field'));updateCount()}
-function saveCurrent(status){const data=serializeCurrent();let item=forms.find(f=>f.id===currentFormId);if(!item){item={id:Date.now(),name:data.name,status,submissions:0,created:'Dec 21, 2026',updated:'Dec 21, 2026'};forms.unshift(item);currentFormId=item.id}else{item.name=data.name;item.status=status;item.updated='Dec 21, 2026'}item.fieldData=data.fields;try{localStorage.setItem('ssAcademyDemoForms',JSON.stringify(forms));localStorage.setItem('ssAcademyCurrentDraft',JSON.stringify(data))}catch(e){}$('#status').textContent='Saved in this browser (demo)';notify(status==='Published'?'Demo form marked as Published':'Draft saved in this browser');renderForms()}
-$('#saveBtn').onclick=()=>saveCurrent('Draft');$('#publishBtn').onclick=()=>{const name=$('#formName').value.trim();if(!name){notify('Please enter a form name');return}saveCurrent('Published');notify('Demo only: backend publishing is not connected')};function preview(on){$('#app').classList.toggle('preview-mode',on);$('#builderTab').classList.toggle('active',!on);$('#liveTab').classList.toggle('active',on);fields.querySelectorAll('.form-field').forEach(x=>x.classList.remove('selected'))}$('#previewBtn').onclick=()=>preview(!$('#app').classList.contains('preview-mode'));$('#builderTab').onclick=()=>preview(false);$('#liveTab').onclick=()=>preview(true);
+
+async function saveCurrent(status) {
+    const data = serializeCurrent();
+
+    try {
+        const response = await fetch(
+            "{% url 'dynamic_form_builder:save_form' %}",
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    id: currentFormId,
+                    name: data.name,
+                    fields: data.fields,
+                    status: status.toLowerCase()
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Save failed');
+        }
+
+        currentFormId = result.form.id;
+
+        let item = forms.find(f => f.id === currentFormId);
+
+        if (!item) {
+            item = {
+                id: currentFormId,
+                submissions: 0
+            };
+            forms.unshift(item);
+        }
+
+        item.name = result.form.name;
+        item.status = result.form.status;
+        item.fieldData = data.fields;
+        item.updated = new Date().toISOString();
+
+        $('#status').textContent = 'Saved to database';
+
+        notify(
+            status === 'published'
+                ? 'Form published successfully!'
+                : 'Draft saved successfully!'
+        );
+
+        renderForms();
+
+        return true;
+
+    } catch (error) {
+        console.error(error);
+        notify(error.message);
+        return false;
+    }
+}
+
+
+fields.addEventListener('click', async function(e) {
+    const submitBtn = e.target.closest('.submit');
+    if (!submitBtn) return;
+
+    e.preventDefault();
+
+    // Save the form first if it has not been saved yet.
+    if (!currentFormId) {
+        const saved = await saveCurrent('draft');
+
+        if (!saved || !currentFormId) {
+            notify('Please save the form before submitting.');
+            return;
+        }
+    } else {
+        // Preserve the existing form status.
+        const existingForm = forms.find(
+            f => String(f.id) === String(currentFormId)
+        );
+
+        const status = existingForm?.status || 'draft';
+        const saved = await saveCurrent(status);
+
+        if (!saved) return;
+    }
+
+    const answers = {};
+    const responseData = {};
+
+    for (const el of fields.querySelectorAll('.form-field')) {
+        const type = el.dataset.type || 'text';
+        const id = el.dataset.id;
+        const label = el.dataset.label || 'Untitled Field';
+        const required = el.dataset.required === 'true';
+
+        if (['heading', 'paragraph', 'divider'].includes(type)) {
+            continue;
+        }
+
+        const control = el.querySelector(
+            'input:not([type="radio"]):not([type="checkbox"]), select, textarea'
+        );
+
+        let value = '';
+
+        if (type === 'radio' || type === 'rating') {
+            value = el.querySelector('input[type="radio"]:checked')?.value || '';
+        } else if (type === 'checkbox') {
+            value = [...el.querySelectorAll('input[type="checkbox"]:checked')]
+                .map(input => input.value);
+        } else if (type === 'file') {
+            if (control?.files?.length) {
+                notify('File Upload is not supported in test preview yet.');
+                return;
+            }
+        } else {
+            value = control?.value?.trim() || '';
+        }
+
+        if (required && (
+            value === '' ||
+            (Array.isArray(value) && value.length === 0)
+        )) {
+            notify(label + ' is required.');
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        if (type === 'email' && value) {
+            const emailInput = el.querySelector('input[type="email"]');
+
+            if (emailInput && !emailInput.checkValidity()) {
+                notify('Please enter a valid email address.');
+                emailInput.focus();
+                return;
+            }
+        }
+
+        answers[id] = value;
+        responseData[label] = value;
+    }
+
+    try {
+        const response = await fetch(
+            "{% url 'dynamic_form_builder:submit_preview_form' %}",
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    form_id: currentFormId,
+                    answers: answers
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Submission failed.');
+        }
+
+        const existingForm = forms.find(
+            f => String(f.id) === String(currentFormId)
+        );
+
+        if (existingForm) {
+            existingForm.submissions =
+                (existingForm.submissions || 0) + 1;
+        }
+
+        submissions.unshift({
+            id: result.submission.id,
+            name: result.submission.respondent_name || '',
+            email: result.submission.respondent_email || '',
+            form: $('#formName').value || 'Untitled Form',
+            date: result.submission.submitted_at || new Date().toISOString(),
+            status: 'Pending',
+            is_test: true,
+            response_data: responseData
+        });
+
+        renderForms();
+        renderSubmissions();
+
+        notify('Test registration submitted successfully!');
+
+        showPage('submissions');
+
+    } catch (error) {
+        console.error(error);
+        notify(error.message || 'Could not submit registration.');
+    }
+});
+
+
+function preview(on){$('#app').classList.toggle('preview-mode',on);$('#builderTab').classList.toggle('active',!on);$('#liveTab').classList.toggle('active',on);fields.querySelectorAll('.form-field').forEach(x=>x.classList.remove('selected'))}$('#previewBtn').onclick=()=>preview(!$('#app').classList.contains('preview-mode'));$('#builderTab').onclick=()=>preview(false);$('#liveTab').onclick=()=>preview(true);
 let dragging=null;fields.addEventListener('dragstart',e=>{const f=e.target.closest('.form-field');if(!f)return;dragging=f;f.classList.add('dragging');e.dataTransfer.effectAllowed='move'});fields.addEventListener('dragover',e=>{if(!dragging)return;e.preventDefault();const target=e.target.closest('.form-field');if(target&&target!==dragging)target.classList.add('drop-target')});fields.addEventListener('drop',e=>{if(!dragging)return;e.preventDefault();const target=e.target.closest('.form-field');if(target&&target!==dragging){const r=target.getBoundingClientRect();fields.insertBefore(dragging,e.clientY<r.top+r.height/2?target:target.nextSibling)}fields.querySelectorAll('.drop-target').forEach(x=>x.classList.remove('drop-target'));choose(dragging);dragging=null});fields.addEventListener('dragend',()=>{if(dragging)dragging.classList.remove('dragging');dragging=null;fields.querySelectorAll('.drop-target').forEach(x=>x.classList.remove('drop-target'))});
 const samples=[['Full Name','text','Enter your full name','Please enter your complete name',true],['Email Address','email','Enter your email','',true],['Phone Number','tel','Enter phone number','',true],['Date of Birth','date','','',false],['Course Interested In','select','Select Course','',true]];fields.querySelectorAll('.form-field').forEach((el,i)=>{const d=samples[i];el.dataset.id='sample'+i;el.dataset.type=d[1];el.dataset.label=d[0];el.dataset.placeholder=d[2];el.dataset.help=d[3];el.dataset.required=String(d[4]);el.dataset.width=i===4?'100%':'50%';if(d[1]==='select')el.dataset.options='Python,Django,Machine Learning';renderField(el);el.draggable=true});choose(fields.querySelector('.form-field'));updateCount();
+
 function newForm(){currentFormId=null;$('#formName').value='Untitled Form';$('#previewTitle').textContent='Untitled Form';fields.querySelectorAll('.form-field').forEach(el=>el.remove());selected=null;$('#label').value='';$('#placeholder').value='';$('#help').value='';$('#required').classList.remove('on');addField('Text Input');showPage('builder');notify('New form started')}
 function editForm(id){const f=forms.find(x=>x.id===id);if(!f)return;currentFormId=id;$('#formName').value=f.name;$('#previewTitle').textContent=f.name;if(f.fieldData){loadFormData({name:f.name,fields:f.fieldData})}else{loadFormData({name:f.name,fields:[{id:'e1',type:'text',label:'Full Name',placeholder:'Enter your full name',required:'true',width:'100%'},{id:'e2',type:'email',label:'Email Address',placeholder:'Enter your email',required:'true',width:'100%'}]})}showPage('builder')}
-function renderForms(){const q=($('#formSearch')?.value||'').toLowerCase(),st=$('#formStatusFilter')?.value||'all';const list=forms.filter(f=>f.name.toLowerCase().includes(q)&&(st==='all'||f.status===st));$('#formsTable').innerHTML=list.map(f=>`<tr><td><span class="form-name">${esc(f.name)}</span><span class="subline">Form ID: ${f.id}</span></td><td><span class="status ${f.status.toLowerCase()}">${f.status}</span></td><td>${f.submissions}</td><td>${f.created}</td><td>${f.updated}</td><td><div class="row-actions"><button class="btn small" onclick="editForm(${f.id})">Edit</button><button class="btn small" onclick="duplicateForm(${f.id})">Copy</button><button class="btn small danger" onclick="deleteForm(${f.id})">Delete</button></div></td></tr>`).join('');$('#formsEmpty').hidden=list.length>0;$('#formsCount').textContent=`Showing ${list.length} of ${forms.length} forms`;$('#statTotalForms').textContent=forms.length;$('#statPublished').textContent=forms.filter(f=>f.status==='Published').length;$('#statDrafts').textContent=forms.filter(f=>f.status==='Draft').length;$('#statResponses').textContent=forms.reduce((n,f)=>n+f.submissions,0)}function duplicateForm(id){const f=forms.find(x=>x.id===id);if(!f)return;forms.unshift({...f,id:Date.now(),name:f.name+' (Copy)',status:'Draft',submissions:0,created:'Dec 21, 2026',updated:'Dec 21, 2026'});renderForms();notify('Demo copy created')}function deleteForm(id){if(!confirm('Delete this demo form?'))return;forms=forms.filter(f=>f.id!==id);renderForms();notify('Demo form deleted')}$('#formSearch').addEventListener('input',renderForms);$('#formStatusFilter').addEventListener('change',renderForms);
-function renderSubmissions(){const q=$('#submissionSearch').value.toLowerCase(),form=$('#submissionFormFilter').value,st=$('#submissionStatusFilter').value;const list=submissions.filter(s=>(s.name+' '+s.email+' '+s.id).toLowerCase().includes(q)&&(form==='all'||s.form===form)&&(st==='all'||s.status===st));$('#submissionsTable').innerHTML=list.map(s=>`<tr><td><span class="form-name">${esc(s.name)}</span><span class="subline">${esc(s.email)} · ${s.id}</span></td><td>${esc(s.form)}</td><td>${esc(s.date)}</td><td><span class="status ${s.status.toLowerCase()}">${s.status}</span></td><td><div class="row-actions"><button class="btn small" onclick="viewSubmission('${s.id}')">View</button>${s.status==='Pending'?`<button class="btn small" onclick="setSubmissionStatus('${s.id}','Approved')">Approve</button>`:''}</div></td></tr>`).join('');$('#submissionsEmpty').hidden=list.length>0;$('#submissionsCount').textContent=`Showing ${list.length} of ${submissions.length} demo submissions`}
-['submissionSearch','submissionFormFilter','submissionStatusFilter'].forEach(id=>$('#'+id).addEventListener(id==='submissionSearch'?'input':'change',renderSubmissions));function viewSubmission(id){const s=submissions.find(x=>x.id===id);if(!s)return;$('#modalTitle').textContent='Submission Details · '+s.id;$('#modalContent').innerHTML=`<div class="detail-grid"><div class="detail"><small>Full Name</small><strong>${esc(s.name)}</strong></div><div class="detail"><small>Email</small><strong>${esc(s.email)}</strong></div><div class="detail"><small>Phone</small><strong>${esc(s.phone)}</strong></div><div class="detail"><small>Course / Interest</small><strong>${esc(s.course)}</strong></div><div class="detail"><small>Form</small><strong>${esc(s.form)}</strong></div><div class="detail"><small>Submitted</small><strong>${esc(s.date)}</strong></div><div class="detail"><small>Status</small><strong>${esc(s.status)}</strong></div></div><div class="actions" style="margin-top:18px"><button class="btn" onclick="setSubmissionStatus('${s.id}','Approved');closeModal()">Approve</button><button class="btn danger" onclick="setSubmissionStatus('${s.id}','Rejected');closeModal()">Reject</button></div>`;$('#modal').classList.add('show')}function closeModal(){$('#modal').classList.remove('show')}function setSubmissionStatus(id,status){const s=submissions.find(x=>x.id===id);if(!s)return;s.status=status;renderSubmissions();notify('Demo submission marked '+status.toLowerCase())}function exportSubmissions(){const rows=[['ID','Name','Email','Form','Date','Status'],...submissions.map(s=>[s.id,s.name,s.email,s.form,s.date,s.status])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='ss-academy-demo-submissions.csv';a.click();URL.revokeObjectURL(a.href)}
-try{const saved=JSON.parse(localStorage.getItem('ssAcademyDemoForms')||'null');if(Array.isArray(saved)&&saved.length)forms=saved}catch(e){}renderForms();renderSubmissions();
+
+function renderForms() {
+    const q = ($('#formSearch')?.value || '').toLowerCase();
+    const st = ($('#formStatusFilter')?.value || 'all').toLowerCase();
+
+    const list = forms.filter(f => {
+        const formStatus = (f.status || '').toLowerCase();
+
+        return (
+            (f.name || '').toLowerCase().includes(q) &&
+            (st === 'all' || formStatus === st)
+        );
+    });
+
+    $('#formsTable').innerHTML = list.map(f => {
+        const status = (f.status || '').toLowerCase();
+
+        const publicUrl = f.public_id
+            ? `/dynamic-form-builder/public/${f.public_id}/`
+            : '';
+
+        return `
+            <tr>
+                <td>
+                    <span class="form-name">${esc(f.name)}</span>
+                    <span class="subline">Form ID: ${f.id}</span>
+                </td>
+                <td>
+                    <span class="status ${status}">${status}</span>
+                </td>
+                <td>${f.submissions ?? 0}</td>
+                <td>${f.created || ''}</td>
+                <td>${f.updated || ''}</td>
+                <td>
+                    <div class="row-actions">
+
+                        ${status === 'published' && publicUrl ? `
+                            <button class="btn small"
+                                onclick="viewPublicForm('${f.public_id}')">
+                                View
+                            </button>
+
+                            <button class="btn small"
+                                onclick="copyPublicLink('${f.public_id}')">
+                                Copy Link
+                            </button>
+                        ` : ''}
+
+                        <button class="btn small"
+                            onclick="editForm(${f.id})">Edit</button>
+
+                        <button class="btn small"
+                            onclick="duplicateForm(${f.id})">Copy</button>
+
+                        <button class="btn small danger"
+                            onclick="deleteForm(${f.id})">Delete</button>
+
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    $('#formsEmpty').hidden = list.length > 0;
+
+    $('#formsCount').textContent =
+        `Showing ${list.length} of ${forms.length} forms`;
+
+    $('#statTotalForms').textContent = forms.length;
+
+    $('#statPublished').textContent =
+        forms.filter(f => f.status.toLowerCase() === 'published').length;
+
+    $('#statDrafts').textContent =
+        forms.filter(f => f.status.toLowerCase() === 'draft').length;
+
+    $('#statResponses').textContent =
+        forms.reduce((n, f) => n + (f.submissions || 0), 0);
+}
+
+
+function viewPublicForm(publicId) {
+    const url = `/dynamic-form-builder/public/${publicId}/`;
+    window.open(url, '_blank');
+}
+
+function copyPublicLink(publicId) {
+    const url = `${window.location.origin}/dynamic-form-builder/public/${publicId}/`;
+
+    navigator.clipboard.writeText(url)
+        .then(() => {
+            alert('Public Form Link copied successfully!');
+        })
+        .catch(() => {
+            prompt('Copy your Public Form Link:', url);
+        });
+}
+
+
+
+
+
+function renderSubmissions() {
+
+    const formFilter = $('#submissionFormFilter');
+    const selectedForm = formFilter.value;
+
+    // Submission-এ থাকা unique Form Name সংগ্রহ
+    const formNames = [...new Set(
+        forms.map(f => f.name).filter(Boolean)
+    )].sort();
+
+    // Dropdown নতুন করে তৈরি
+    formFilter.innerHTML = '<option value="all">All forms</option>';
+
+    formNames.forEach(name => {
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        formFilter.appendChild(option);
+    });
+
+    // আগের নির্বাচিত Form থাকলে সেটি ধরে রাখা
+    if (formNames.includes(selectedForm)) {
+        formFilter.value = selectedForm;
+    }
+
+    const q = ($('#submissionSearch').value || '').toLowerCase();
+    const form = $('#submissionFormFilter').value;
+    const st = $('#submissionStatusFilter').value;
+    const type = $('#submissionTypeFilter').value;
+
+    const list = submissions.filter(s => {
+        const searchText =
+            `${s.name || ''} ${s.email || ''} ${s.id || ''}`.toLowerCase();
+
+        return (
+            searchText.includes(q) &&
+            (form === 'all' || s.form === form) &&
+            (type === 'all' || (type === 'test' ? s.is_test : !s.is_test)) &&
+            (st === 'all' || s.status === st)
+
+        );
+    });
+
+    $('#submissionsTable').innerHTML = list.map(s => `
+        <tr>
+            <td>
+                <span class="form-name">${esc(s.name || 'Anonymous')}</span>
+                <span class="subline">${esc(s.email || 'No email')} · ${s.id}</span>
+            </td>
+            <td>${esc(s.form || '')}</td>
+            <td>
+                <span class="status ${s.is_test ? 'test' : 'real'}">
+                    ${s.is_test ? 'Test Submission' : 'Real Registration'}
+                </span>
+            </td>
+            <td>${esc(s.date || '')}</td>
+            <td>
+                <span class="status ${(s.status || 'Pending').toLowerCase()}">
+                    ${esc(s.status || 'Pending')}
+                </span>
+            </td>
+            <td>
+                <div class="row-actions">
+                    <button class="btn small"
+                        onclick="viewSubmission('${s.id}')">
+                        View
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+
+    $('#submissionsEmpty').hidden = list.length > 0;
+
+    $('#submissionsCount').textContent =
+        `Showing ${list.length} of ${submissions.length} submissions`;
+
+    updateSubmissionStats();
+}
+
+
+
+
+
+
+function viewSubmission(id) {
+    const s = submissions.find(item => String(item.id) === String(id));
+    if (!s) return;
+
+    const responseData = s.response_data || {};
+
+    const answerRows = Object.entries(responseData).map(([question, value]) => {
+        const answer = Array.isArray(value)
+            ? value.join(', ')
+            : (value === null || value === undefined || value === ''
+                ? '—'
+                : String(value));
+
+        return `
+            <div class="detail">
+                <small>${esc(question)}</small>
+                <strong>${esc(answer)}</strong>
+            </div>
+        `;
+    }).join('');
+
+    const status = (s.status || 'Pending').toLowerCase();
+
+    document.getElementById('modalTitle').textContent =
+        'Submission Details · ' + s.id;
+
+    document.getElementById('modalContent').innerHTML = `
+        <div class="detail-grid">
+            <div class="detail">
+                <small>Respondent</small>
+                <strong>${esc(s.name || 'Anonymous')}</strong>
+            </div>
+            <div class="detail">
+                <small>Email</small>
+                <strong>${esc(s.email || '—')}</strong>
+            </div>
+            <div class="detail">
+                <small>Form</small>
+                <strong>${esc(s.form || '—')}</strong>
+            </div>
+            <div class="detail">
+                <small>Submitted</small>
+                <strong>${esc(s.date || '—')}</strong>
+            </div>
+            <div class="detail">
+                <small>Status</small>
+                <strong>${esc(s.status || 'Pending')}</strong>
+            </div>
+        </div>
+
+        <h4 style="margin:20px 0 12px;">Submitted Answers</h4>
+
+        ${answerRows || '<div class="notice">No response details were saved.</div>'}
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;justify-content:flex-end;">
+
+            ${status !== 'approved' ? `
+                <button class="btn primary"
+                    onclick="updateSubmissionStatus(${s.id}, 'approved')">
+                    ✓ Approve
+                </button>
+            ` : ''}
+
+            ${status !== 'rejected' ? `
+                <button class="btn danger"
+                    onclick="updateSubmissionStatus(${s.id}, 'rejected')">
+                    ✕ Reject
+                </button>
+            ` : ''}
+
+            ${status !== 'pending' ? `
+                <button class="btn"
+                    onclick="updateSubmissionStatus(${s.id}, 'pending')">
+                    ↺ Mark Pending
+                </button>
+            ` : ''}
+
+        </div>
+    `;
+
+    document.getElementById('modal').classList.add('show');
+}
+
+
+
+async function updateSubmissionStatus(id, status) {
+
+    try {
+        const url = "{% url 'dynamic_form_builder:update_submission_status' 0 %}"
+            .replace('/0/status/', `/${id}/status/`);
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                status: status
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Status update failed.');
+        }
+
+        const submission = submissions.find(
+            item => String(item.id) === String(id)
+        );
+
+        if (submission) {
+            submission.status = result.submission.status;
+        }
+
+        renderSubmissions();
+        viewSubmission(id);
+
+        notify('Submission status updated successfully!');
+
+    } catch (error) {
+        console.error(error);
+        notify(error.message);
+    }
+}
+
+
+
+function closeModal() {
+    document.getElementById('modal').classList.remove('show');
+}
+
+
+// Submission filters
+$('#submissionSearch').addEventListener('input', renderSubmissions);
+
+$('#submissionFormFilter').addEventListener('change', renderSubmissions);
+
+$('#submissionTypeFilter').addEventListener('change', renderSubmissions);
+
+$('#submissionStatusFilter').addEventListener('change', renderSubmissions);
+
+// Form filters
+$('#formSearch').addEventListener('input', renderForms);
+
+$('#formStatusFilter').addEventListener('change', renderForms);
+
+// Initial render
+renderForms();
+renderSubmissions();
 </script>
 </body></html>

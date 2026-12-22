@@ -1,0 +1,265 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ form.title }}</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 35px 16px;
+            background: #f4f6fb;
+            font-family: Arial, sans-serif;
+            color: #263247;
+        }
+
+        .form-container {
+            max-width: 700px;
+            margin: auto;
+            padding: 35px;
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 5px 25px rgba(0,0,0,.06);
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 27px;
+        }
+
+        .description {
+            color: #687386;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        .form-field {
+            margin-bottom: 22px;
+        }
+
+        .form-field label {
+            display: block;
+            margin-bottom: 9px;
+            font-weight: 600;
+        }
+
+        .required {
+            color: #e34b4b;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #dce1ea;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .help-text {
+            display: block;
+            margin-top: 7px;
+            color: #8791a1;
+            font-size: 12px;
+        }
+
+        .choice-option {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 10px 0;
+        }
+
+        .choice-option input {
+            width: auto;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #4f46e5;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        @media(max-width: 600px) {
+            .form-container {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="form-container">
+
+    <h1>{{ form.title }}</h1>
+
+    {% if form.description %}
+        <div class="description">
+            {{ form.description }}
+        </div>
+    {% endif %}
+
+   <form
+        id="publicForm"
+        method="POST"
+        action="{% url 'dynamic_form_builder:submit_public_form' form.public_id %}">
+
+        {% if success %}
+            <div style="padding:14px;background:#dcfce7;color:#166534;border-radius:8px;margin-bottom:20px;">
+                Your form has been submitted successfully!
+            </div>
+        {% endif %}
+
+        {% if errors %}
+            <div style="padding:14px;background:#fee2e2;color:#991b1b;border-radius:8px;margin-bottom:20px;">
+                {% for error in errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% csrf_token %}
+
+        <div id="publicFields"></div>
+
+        <button type="submit" class="submit-btn">
+            Submit
+        </button>
+
+    </form>
+
+</div>
+
+{{ fields|json_script:"public-fields-data" }}
+
+<script>
+    const fields = JSON.parse(
+        document.getElementById('public-fields-data').textContent
+    );
+
+    const container = document.getElementById('publicFields');
+
+    function renderPublicFields() {
+
+        container.innerHTML = '';
+
+        fields.forEach((field, index) => {
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'form-field';
+
+            const label = document.createElement('label');
+            label.textContent = field.label || 'Untitled Field';
+
+            if (field.required === 'true' || field.required === true) {
+                const star = document.createElement('span');
+                star.className = 'required';
+                star.textContent = ' *';
+                label.appendChild(star);
+            }
+
+            wrapper.appendChild(label);
+
+            const type = field.type;
+            const options = (field.options || 'Option 1,Option 2,Option 3')
+                .split(',')
+                .map(option => option.trim())
+                .filter(Boolean);
+
+            let control;
+
+            if (type === 'textarea') {
+
+                control = document.createElement('textarea');
+
+            } else if (type === 'select') {
+
+                control = document.createElement('select');
+
+                const defaultOption = document.createElement('option');
+                defaultOption.value = '';
+                defaultOption.textContent = 'Select an option';
+                control.appendChild(defaultOption);
+
+                options.forEach(option => {
+                    const item = document.createElement('option');
+                    item.value = option;
+                    item.textContent = option;
+                    control.appendChild(item);
+                });
+
+            } else if (type === 'radio' || type === 'checkbox') {
+
+                options.forEach((option, optionIndex) => {
+
+                    const row = document.createElement('div');
+                    row.className = 'choice-option';
+
+                    const input = document.createElement('input');
+                    input.type = type;
+                    input.name = 'field_' + index;
+                    input.value = option;
+
+                    if (type === 'checkbox') {
+                        input.name = 'field_' + index + '_' + optionIndex;
+                    }
+
+                    const text = document.createElement('span');
+                    text.textContent = option;
+
+                    row.appendChild(input);
+                    row.appendChild(text);
+                    wrapper.appendChild(row);
+
+                });
+
+            } else {
+
+                control = document.createElement('input');
+                control.type = ['text', 'email', 'number', 'date', 'tel'].includes(type)
+                    ? type
+                    : 'text';
+
+            }
+
+            if (control) {
+                control.name = 'field_' + index;
+                control.placeholder = field.placeholder || '';
+                control.required = field.required === 'true' || field.required === true;
+                wrapper.appendChild(control);
+            }
+
+            if (field.help) {
+                const help = document.createElement('small');
+                help.className = 'help-text';
+                help.textContent = field.help;
+                wrapper.appendChild(help);
+            }
+
+            container.appendChild(wrapper);
+
+        });
+    }
+
+    renderPublicFields();
+</script>
+
+</body>
+</html>

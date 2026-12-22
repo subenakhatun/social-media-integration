@@ -77,6 +77,7 @@ class FormSubmission(models.Model):
     )
 
     response_data = models.JSONField(default=dict)
+    is_test = models.BooleanField(default=False)
 
     status = models.CharField(
         max_length=20,
